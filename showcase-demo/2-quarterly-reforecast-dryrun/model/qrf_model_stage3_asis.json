@@ -1,0 +1,423 @@
+{
+  "process": {
+    "name": "Quarterly reforecast close",
+    "function": "Finance",
+    "team": "FP&A",
+    "owner": "FP&A Analyst (reforecast owner)",
+    "purpose": "Consolidate the 12 regional reforecasts with Oracle sub-ledger actuals, explain variances vs prior forecast and budget, and brief the CFO staff meeting",
+    "trigger": "Oracle quarter-end soft close (WD+3) [ASSUMED]",
+    "frequency": "quarterly",
+    "runs_per_year": 4,
+    "deadline": "Deck to CFO office by WD+12 for the staff meeting [ASSUMED]",
+    "elapsed_days_current": 9,
+    "final_output": "12-slide CFO staff-meeting deck (fixed template)",
+    "consumers": [
+      "CFO",
+      "CFO staff"
+    ],
+    "date": "2026-11-29"
+  },
+  "lanes": [
+    "FP&A Analyst",
+    "Regional Finance Leads",
+    "FP&A Manager",
+    "CFO Staff"
+  ],
+  "steps": [
+    {
+      "id": "START",
+      "name": "Oracle quarter-end soft close (WD+3)",
+      "type": "start",
+      "lane": "FP&A Analyst",
+      "next": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "S1",
+      "name": "Download AP, AR, FA reports + GL TB",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Collect",
+      "description": "Run three Oracle sub-ledger reports (AP, AR, Fixed Assets) and the GL trial balance for the quarter; download to Excel.",
+      "inputs": [
+        "Oracle AP, AR, FA sub-ledger reports",
+        "Oracle GL trial balance"
+      ],
+      "outputs": [
+        "4 Oracle extracts (xlsx)"
+      ],
+      "systems": [
+        "Oracle"
+      ],
+      "effort_minutes": 45,
+      "assumed": true,
+      "pain_points": [
+        "Same parameters entered every quarter",
+        "GL TB download not mentioned in narration - assumed"
+      ],
+      "next": [
+        "S7"
+      ]
+    },
+    {
+      "id": "S2",
+      "name": "Request reforecast inputs from 12 regions",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Collect",
+      "description": "Email the 12 regional finance leads asking for their reforecast. No standard template or cut-off is given.",
+      "inputs": [
+        "Regional lead contact list"
+      ],
+      "outputs": [
+        "Request email"
+      ],
+      "systems": [
+        "Outlook"
+      ],
+      "effort_minutes": 30,
+      "assumed": true,
+      "pain_points": [
+        "No standard template or deadline stated"
+      ],
+      "next": [
+        "S3"
+      ]
+    },
+    {
+      "id": "S3",
+      "name": "Prepare and send regional reforecast",
+      "type": "task",
+      "lane": "Regional Finance Leads",
+      "phase": "Collect",
+      "description": "Each region sends its reforecast in its own shape: ~6 Excel attachments (all different layouts), ~3 numbers typed in the email body, ~3 dropped on SharePoint. Contributor effort not counted in the headline hours.",
+      "outputs": [
+        "12 regional submissions in mixed formats"
+      ],
+      "systems": [
+        "Excel",
+        "Outlook",
+        "SharePoint"
+      ],
+      "wait_hours": 48,
+      "assumed": true,
+      "pain_points": [
+        "Three channels, many layouts",
+        "3-4 regions late each quarter"
+      ],
+      "next": [
+        "S4"
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "Collect submissions and chase late regions",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Collect",
+      "description": "Save attachments, copy numbers out of email bodies, download files from SharePoint, track who has sent, chase the late ones (usually 2 chases each).",
+      "inputs": [
+        "Emails",
+        "SharePoint folder"
+      ],
+      "outputs": [
+        "12 regional files / notes"
+      ],
+      "systems": [
+        "Outlook",
+        "SharePoint",
+        "Excel"
+      ],
+      "effort_minutes": 330,
+      "wait_hours": 24,
+      "pain_points": [
+        "~1.5 days elapsed, ~5.5 hrs hands-on (assumed split)",
+        "No tracker of who has submitted",
+        "Copying numbers out of email text"
+      ],
+      "next": [
+        "D1"
+      ]
+    },
+    {
+      "id": "D1",
+      "name": "All 12 regions in and usable?",
+      "type": "decision",
+      "lane": "FP&A Analyst",
+      "next": [
+        {
+          "to": "S5",
+          "label": "Yes"
+        },
+        {
+          "to": "S4",
+          "label": "No - chase"
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "name": "Reformat regional inputs to model layout",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Prepare",
+      "description": "Rebuild each region's numbers into the model's input layout (columns, periods, sign convention).",
+      "inputs": [
+        "12 regional submissions"
+      ],
+      "outputs": [
+        "Inputs in model layout"
+      ],
+      "systems": [
+        "Excel"
+      ],
+      "effort_minutes": 240,
+      "pain_points": [
+        "Different layout per region",
+        "Re-keying from email text",
+        "Part of the 'another day' quoted"
+      ],
+      "next": [
+        "S6"
+      ]
+    },
+    {
+      "id": "S6",
+      "name": "Map cost lines and load into model",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Prepare",
+      "description": "Map each region's cost-line names to the model's cost lines; paste regional and Oracle data into the 20-tab model.",
+      "inputs": [
+        "Inputs in model layout",
+        "Mapping tab (partial) + analyst knowledge",
+        "Reconciled Oracle actuals"
+      ],
+      "outputs": [
+        "Updated reforecast model"
+      ],
+      "systems": [
+        "Excel"
+      ],
+      "effort_minutes": 180,
+      "assumed": true,
+      "pain_points": [
+        "Mapping partly in a tab, partly from memory",
+        "Regions rename lines",
+        "Pasting into many tabs"
+      ],
+      "next": [
+        "S9"
+      ]
+    },
+    {
+      "id": "S7",
+      "name": "Reconcile sub-ledgers to GL",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Prepare",
+      "description": "Compare AP, AR and FA sub-ledger totals to the GL control accounts in the trial balance; investigate and email GL accounting about any break.",
+      "inputs": [
+        "AP, AR, FA extracts",
+        "GL trial balance"
+      ],
+      "outputs": [
+        "Reconciliation (Excel)"
+      ],
+      "systems": [
+        "Excel"
+      ],
+      "effort_minutes": 120,
+      "is_control": true,
+      "control_note": "Sub-ledger to GL tie-out before actuals are used in the reforecast",
+      "pain_points": [
+        "~2 hours by hand",
+        "Break in about 1 quarter in 4 (assumed)"
+      ],
+      "next": [
+        "S6"
+      ]
+    },
+    {
+      "id": "S9",
+      "name": "Calculate variances vs prior forecast and budget",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Analyse",
+      "description": "Compare the new reforecast with last quarter's forecast and with budget, by region and cost line; pick out the big ones.",
+      "inputs": [
+        "Updated model",
+        "Prior forecast",
+        "Budget"
+      ],
+      "outputs": [
+        "Variance view"
+      ],
+      "systems": [
+        "Excel"
+      ],
+      "effort_minutes": 120,
+      "assumed": true,
+      "pain_points": [
+        "Time not given in narration - assumed",
+        "'Big' judged by eye"
+      ],
+      "next": [
+        "S10"
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "Flag big variances to manager",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Analyse",
+      "description": "Email the manager the list of large variances and what is known about them.",
+      "inputs": [
+        "Variance view"
+      ],
+      "outputs": [
+        "Flag email"
+      ],
+      "systems": [
+        "Outlook"
+      ],
+      "effort_minutes": 30,
+      "assumed": true,
+      "next": [
+        "S11"
+      ]
+    },
+    {
+      "id": "S11",
+      "name": "Review reforecast and flags",
+      "type": "task",
+      "lane": "FP&A Manager",
+      "phase": "Review",
+      "description": "Manager reviews the reforecast, the variance flags and the recon; comes back with questions.",
+      "effort_minutes": 60,
+      "is_control": true,
+      "control_note": "Manager review of the reforecast before it is presented",
+      "assumed": true,
+      "next": [
+        "D2"
+      ]
+    },
+    {
+      "id": "D2",
+      "name": "Questions from manager?",
+      "type": "decision",
+      "lane": "FP&A Manager",
+      "next": [
+        {
+          "to": "S12",
+          "label": "Yes"
+        },
+        {
+          "to": "S13",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "name": "Answer questions and update model",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Review",
+      "description": "Dig back into the data or ask regions; update the model. Usually 2 rounds of about 90 minutes each (assumed).",
+      "effort_minutes": 180,
+      "assumed": true,
+      "pain_points": [
+        "Couple of rounds",
+        "Going back to regions for reasons"
+      ],
+      "next": [
+        "S11"
+      ]
+    },
+    {
+      "id": "S13",
+      "name": "Build 12-slide CFO deck",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Report",
+      "description": "Copy charts from the model into the 12-slide template and write commentary (about 1 day).",
+      "inputs": [
+        "Model",
+        "Deck template",
+        "Last quarter's deck"
+      ],
+      "outputs": [
+        "Draft deck"
+      ],
+      "systems": [
+        "PowerPoint",
+        "Excel"
+      ],
+      "effort_minutes": 480,
+      "pain_points": [
+        "Copy-pasting charts",
+        "Commentary written from scratch"
+      ],
+      "next": [
+        "S14"
+      ]
+    },
+    {
+      "id": "S14",
+      "name": "Review deck",
+      "type": "task",
+      "lane": "FP&A Manager",
+      "phase": "Review",
+      "description": "Manager reads the deck before it goes out (assumed - not mentioned in narration).",
+      "effort_minutes": 30,
+      "is_control": true,
+      "control_note": "Review before anything leaves FP&A",
+      "assumed": true,
+      "next": [
+        "S15"
+      ]
+    },
+    {
+      "id": "S15",
+      "name": "Send deck to CFO office",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Distribute",
+      "effort_minutes": 15,
+      "assumed": true,
+      "next": [
+        "END"
+      ]
+    },
+    {
+      "id": "END",
+      "name": "Deck at CFO staff meeting",
+      "type": "end",
+      "lane": "CFO Staff"
+    }
+  ],
+  "assumptions": [
+    "A1 Trigger is Oracle quarter-end soft close at WD+3; deck due to CFO office WD+12 (9 working days elapsed today). User to confirm.",
+    "A2 Of the 1.5 days collecting, about 5.5 hours is hands-on (saving, copying, chasing) and the rest is waiting. Split of channels about 6 Excel / 3 email body / 3 SharePoint; 3-4 regions late per quarter.",
+    "A3 Cost-line mapping is partly in a mapping tab and partly from memory; regions occasionally rename lines.",
+    "A4 GL side of the recon is an Oracle GL trial balance (download not mentioned in the narration). Recon is done right after download, before loading the model. Break in about 1 quarter in 4.",
+    "A5 'Big' variance = |variance| >= $250k AND >= 10% vs prior forecast or budget, at region x cost line. Analyst writes explanations from regional emails.",
+    "A6 Manager reviews the reforecast and flags (about 60 min); two question rounds of about 90 min analyst time each; manager also reads the deck before it goes out (about 30 min) - deck review not mentioned in narration.",
+    "A7 Variance calculation (120 min), flag email (30 min), Oracle download (45 min), request email (30 min) and sending (15 min) were not timed in the narration.",
+    "A8 Regional leads' own preparation time is excluded from headline hours (it is their time, not the process owner's).",
+    "A9 Sub-ledger data is used for actuals-to-date and working-capital / capex lines in the model.",
+    "A10 Tool catalog defaults: ChatGPT skills, Projects, data analysis, Excel and PowerPoint available; SharePoint/Outlook connectors, Power Automate and Oracle scheduling unknown."
+  ],
+  "open_questions": [
+    "Is the sub-ledger-to-GL recon a documented/SOX control, and who owns it (FP&A or accounting)?",
+    "Will the regional leads accept a standard template and a WD+5 cut-off? Who sponsors this?",
+    "Can Oracle reports be scheduled to SharePoint (IT)?",
+    "Can the 20-tab model be restructured to take one load tab?",
+    "Who owns the cost-line mapping going forward?",
+    "Is the deck classified as market-sensitive (forecast data) - who may access the skill and Project?"
+  ]
+}

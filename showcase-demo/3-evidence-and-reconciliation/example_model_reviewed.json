@@ -1,0 +1,948 @@
+{
+  "process": {
+    "name": "Monthly BvA reporting pack - APAC",
+    "function": "Finance",
+    "team": "FP&A",
+    "owner": "Senior FP&A Analyst, APAC",
+    "purpose": "Monthly budget-vs-actuals pack with commentary for the CFO and BU heads",
+    "trigger": "GL soft close complete (WD+3)",
+    "frequency": "monthly",
+    "runs_per_year": 12,
+    "deadline": "WD+6",
+    "elapsed_days_current": 4,
+    "elapsed_days_future": 2,
+    "final_output": "15-slide PowerPoint pack + Excel backup",
+    "consumers": [
+      "CFO",
+      "APAC BU heads"
+    ],
+    "date": "2026-11-29",
+    "assumed_fields": [
+      "elapsed_days_future"
+    ]
+  },
+  "lanes": [
+    "FP&A Analyst",
+    "BU Controllers",
+    "FP&A Manager",
+    "CFO"
+  ],
+  "steps": [
+    {
+      "id": "START",
+      "name": "GL close complete (WD+3)",
+      "type": "start",
+      "lane": "FP&A Analyst",
+      "next": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "S1",
+      "name": "Export GL actuals from SAP",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Collect",
+      "description": "Run cost-centre report KSB1 for all APAC cost centres, export to Excel.",
+      "inputs": [
+        "SAP KSB1"
+      ],
+      "outputs": [
+        "GL extract (xlsx)"
+      ],
+      "systems": [
+        "SAP"
+      ],
+      "effort_minutes": 45,
+      "pain_points": [
+        "Same parameters typed every month",
+        "Export sometimes times out"
+      ],
+      "next": [
+        "S5"
+      ],
+      "automation": {
+        "category": "STD",
+        "recommendation": "Save a KSB1 report variant with fixed parameters; later schedule the export to SharePoint.",
+        "tool": "SAP saved variant; later SAP scheduled job",
+        "future_effort_minutes": 15,
+        "build_effort": "Low",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "Low",
+        "dependencies": [],
+        "check": "Row count and period check in data-prep skill",
+        "artefact": "Saved report spec"
+      },
+      "data_movements": 1,
+      "day": "WD+3"
+    },
+    {
+      "id": "S2",
+      "name": "Download budget from Adaptive",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Collect",
+      "inputs": [
+        "Adaptive budget version"
+      ],
+      "outputs": [
+        "Budget extract (xlsx)"
+      ],
+      "systems": [
+        "Workday Adaptive Planning"
+      ],
+      "effort_minutes": 20,
+      "pain_points": [
+        "Has to pick the right version each month"
+      ],
+      "next": [
+        "S5"
+      ],
+      "automation": {
+        "category": "STD",
+        "recommendation": "Saved Adaptive report pointing at the locked budget version.",
+        "tool": "Adaptive saved report",
+        "future_effort_minutes": 10,
+        "build_effort": "Low",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "Low",
+        "dependencies": [],
+        "check": "Version name validated by skill",
+        "artefact": "Saved report spec"
+      },
+      "data_movements": 1
+    },
+    {
+      "id": "S3",
+      "name": "Request & chase BU adjustments",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Collect",
+      "description": "Email 8 BU controllers for adjustments; chase late ones on WD+3/4.",
+      "inputs": [
+        "BU contact list"
+      ],
+      "outputs": [
+        "Request emails"
+      ],
+      "systems": [
+        "Outlook"
+      ],
+      "effort_minutes": 60,
+      "wait_hours": 24,
+      "pain_points": [
+        "About half are late every month",
+        "Chasing is manual"
+      ],
+      "next": [
+        "S4"
+      ],
+      "automation": {
+        "category": "AI",
+        "recommendation": "Skill drafts the standard request on WD-2 and, via the Outlook connector, lists who has/hasn't submitted and drafts chasers.",
+        "tool": "ChatGPT skill + Outlook connector",
+        "future_effort_minutes": 10,
+        "build_effort": "Low",
+        "confidence": "Medium",
+        "horizon": "Next",
+        "impact": "Medium",
+        "dependencies": [
+          "Outlook connector enabled by admin"
+        ],
+        "check": "Expected-vs-received BU checklist",
+        "artefact": "bva-data-prep"
+      },
+      "data_movements": 0
+    },
+    {
+      "id": "S4",
+      "name": "Send adjustment files",
+      "type": "task",
+      "lane": "BU Controllers",
+      "phase": "Collect",
+      "description": "Each BU sends an Excel with adjustments and reasons, in its own format.",
+      "outputs": [
+        "8 BU adjustment files"
+      ],
+      "systems": [
+        "Excel",
+        "Outlook"
+      ],
+      "effort_minutes": 240,
+      "pain_points": [
+        "Three different formats",
+        "Reasons often missing"
+      ],
+      "next": [
+        "D1"
+      ],
+      "automation": {
+        "category": "STD",
+        "recommendation": "Standard BU submission template with a mandatory 'reason' column and a WD+2 cut-off.",
+        "tool": "Excel template",
+        "future_effort_minutes": 150,
+        "build_effort": "Low",
+        "confidence": "Medium",
+        "horizon": "Next",
+        "impact": "High",
+        "dependencies": [
+          "BU controllers agree template and cut-off"
+        ],
+        "check": "Template validation in data-prep skill",
+        "artefact": "BU submission template + request email",
+        "enables": "Standard template is what makes the 110-min saving on S5 and the reason column feeds S9 commentary"
+      },
+      "data_movements": 1,
+      "evidence_status": "confirmed",
+      "evidence": [
+        {
+          "file": "BU_DACH_adjustments.csv",
+          "finding": "Brackets for negatives, a duplicate row - inputs need cleaning",
+          "status": "confirms"
+        },
+        {
+          "file": "RE_ India reforecast.eml",
+          "finding": "Numbers typed in the email body, no attachment",
+          "status": "adds"
+        }
+      ]
+    },
+    {
+      "id": "D1",
+      "name": "All BU files in and usable?",
+      "type": "decision",
+      "lane": "FP&A Analyst",
+      "next": [
+        {
+          "to": "S5",
+          "label": "Yes"
+        },
+        {
+          "to": "S3",
+          "label": "No"
+        }
+      ],
+      "automation": {
+        "category": "PY",
+        "recommendation": "Automatic completeness and format check.",
+        "tool": "ChatGPT skill (Python)",
+        "future_effort_minutes": 0,
+        "build_effort": "Low",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "Medium",
+        "check": "8/8 BUs present",
+        "artefact": "bva-data-prep"
+      }
+    },
+    {
+      "id": "S5",
+      "name": "Consolidate into master Excel",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Prepare",
+      "description": "Copy GL, budget and BU adjustments into the master file's input tabs.",
+      "inputs": [
+        "GL extract",
+        "Budget extract",
+        "BU files"
+      ],
+      "outputs": [
+        "Master file"
+      ],
+      "systems": [
+        "Excel"
+      ],
+      "effort_minutes": 90,
+      "pain_points": [
+        "Copy-paste errors",
+        "Broken formulas when rows change"
+      ],
+      "next": [
+        "S6"
+      ],
+      "automation": {
+        "category": "PY",
+        "recommendation": "Data-prep skill merges all inputs into one clean table.",
+        "tool": "ChatGPT skill (Python)",
+        "future_effort_minutes": 10,
+        "build_effort": "Medium",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "High",
+        "dependencies": [],
+        "check": "Sum of parts = consolidated total",
+        "artefact": "bva-data-prep"
+      },
+      "data_movements": 3,
+      "evidence_status": "confirmed",
+      "evidence": [
+        {
+          "file": "BvA_master_Oct.xlsx",
+          "finding": "'GL_dump' tab holds 1,500 pasted rows each month, no formulas",
+          "status": "confirms"
+        }
+      ],
+      "review_comment": "We actually use Power Query for half of this already"
+    },
+    {
+      "id": "S6",
+      "name": "Map accounts to P&L lines & FX",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Prepare",
+      "inputs": [
+        "Mapping tab",
+        "FX rates"
+      ],
+      "outputs": [
+        "Mapped P&L"
+      ],
+      "systems": [
+        "Excel"
+      ],
+      "effort_minutes": 60,
+      "pain_points": [
+        "Mapping lives in analyst's head for new accounts"
+      ],
+      "next": [
+        "S15"
+      ],
+      "automation": {
+        "category": "PY",
+        "recommendation": "Mapping table and FX rates held as skill assets; script applies them and lists unmapped accounts.",
+        "tool": "ChatGPT skill (Python)",
+        "future_effort_minutes": 5,
+        "build_effort": "Low",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "Medium",
+        "dependencies": [
+          "Mapping table documented"
+        ],
+        "check": "0 unmapped accounts",
+        "artefact": "bva-data-prep"
+      },
+      "data_movements": 0,
+      "evidence_status": "confirmed",
+      "evidence": [
+        {
+          "file": "BvA_master_Oct.xlsx",
+          "finding": "'Mapping' tab feeds 40 VLOOKUPs in 'Calc'; hidden legacy tab 'Old_map_2024' still present",
+          "status": "confirms"
+        }
+      ]
+    },
+    {
+      "id": "S15",
+      "name": "Check FX rates vs treasury",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "assumed": true,
+      "next": [
+        "S7"
+      ],
+      "effort_minutes": 15
+    },
+    {
+      "id": "S7",
+      "name": "Tie out to trial balance",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Prepare",
+      "effort_minutes": 30,
+      "is_control": true,
+      "control_note": "Reported P&L ties to TB",
+      "next": [
+        "S8"
+      ],
+      "automation": {
+        "category": "PY",
+        "recommendation": "Automatic tie-out with differences by entity; analyst reviews.",
+        "tool": "ChatGPT skill (Python)",
+        "future_effort_minutes": 5,
+        "build_effort": "Low",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "Medium",
+        "dependencies": [],
+        "check": "Difference = 0 within tolerance",
+        "artefact": "bva-data-prep"
+      },
+      "data_movements": 0
+    },
+    {
+      "id": "S8",
+      "name": "Calculate variances & flag items",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Analyse",
+      "effort_minutes": 45,
+      "pain_points": [
+        "Thresholds applied by eye"
+      ],
+      "next": [
+        "S9"
+      ],
+      "automation": {
+        "category": "PY",
+        "recommendation": "Variance table with materiality flags (±5% and $50k) from config.",
+        "tool": "ChatGPT skill (Python)",
+        "future_effort_minutes": 5,
+        "build_effort": "Low",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "Medium",
+        "dependencies": [],
+        "check": "Recalculation check",
+        "artefact": "bva-data-prep"
+      },
+      "data_movements": 0
+    },
+    {
+      "id": "S9",
+      "name": "Write variance commentary",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Analyse",
+      "description": "Explain flagged variances using BU reasons and own knowledge; chase BUs for missing reasons.",
+      "effort_minutes": 120,
+      "pain_points": [
+        "Blank-page effort",
+        "Chasing reasons"
+      ],
+      "next": [
+        "S10"
+      ],
+      "automation": {
+        "category": "AST",
+        "recommendation": "Skill drafts commentary from the variance table, BU reasons and last month's text; gaps marked [REASON NEEDED]. Analyst edits.",
+        "tool": "ChatGPT skill",
+        "future_effort_minutes": 45,
+        "build_effort": "Medium",
+        "confidence": "Medium",
+        "horizon": "Now",
+        "impact": "High",
+        "dependencies": [
+          "BU template reason column"
+        ],
+        "check": "Numbers in text match variance table",
+        "artefact": "bva-pack-builder"
+      },
+      "data_movements": 0
+    },
+    {
+      "id": "S10",
+      "name": "Build PowerPoint deck",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Report",
+      "description": "Copy charts and tables from Excel into the 15-slide template; format.",
+      "inputs": [
+        "Master file",
+        "PPT template"
+      ],
+      "outputs": [
+        "Draft deck"
+      ],
+      "systems": [
+        "PowerPoint"
+      ],
+      "effort_minutes": 180,
+      "pain_points": [
+        "Copy-paste of charts",
+        "Formatting breaks"
+      ],
+      "next": [
+        "S11"
+      ],
+      "automation": {
+        "category": "PY",
+        "recommendation": "Pack-builder skill fills the corporate template with native charts/tables and the commentary.",
+        "tool": "ChatGPT skill (python-pptx)",
+        "future_effort_minutes": 30,
+        "build_effort": "Medium",
+        "confidence": "Medium",
+        "horizon": "Now",
+        "impact": "High",
+        "dependencies": [
+          "Template file provided"
+        ],
+        "check": "Every slide number traces to data table",
+        "artefact": "bva-pack-builder"
+      },
+      "data_movements": 2,
+      "evidence_status": "confirmed",
+      "evidence": [
+        {
+          "file": "APAC_pack_Oct.pptx",
+          "finding": "All chart slides are pasted pictures - no native charts",
+          "status": "confirms"
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "name": "Review pack",
+      "type": "task",
+      "lane": "FP&A Manager",
+      "phase": "Review",
+      "effort_minutes": 60,
+      "is_control": true,
+      "control_note": "Manager review & sign-off before distribution",
+      "next": [
+        "D2"
+      ],
+      "automation": {
+        "category": "MAN",
+        "recommendation": "Keep manager review; skill supplies a check summary and pre-review checklist.",
+        "tool": "Manual + check summary",
+        "future_effort_minutes": 45,
+        "build_effort": "Low",
+        "confidence": "High",
+        "horizon": "Now",
+        "impact": "Low",
+        "dependencies": [],
+        "check": "Sign-off email retained",
+        "artefact": "bva-pack-builder"
+      },
+      "data_movements": 0,
+      "day": "WD+5"
+    },
+    {
+      "id": "D2",
+      "name": "Changes needed?",
+      "type": "decision",
+      "lane": "FP&A Manager",
+      "next": [
+        {
+          "to": "S12",
+          "label": "Yes"
+        },
+        {
+          "to": "S14",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "name": "Make review changes",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Review",
+      "effort_minutes": 90,
+      "pain_points": [
+        "Usually 2 rounds"
+      ],
+      "next": [
+        "S11"
+      ],
+      "automation": {
+        "category": "AST",
+        "recommendation": "Fewer rounds thanks to checks; skill regenerates affected slides.",
+        "tool": "ChatGPT skill",
+        "future_effort_minutes": 45,
+        "build_effort": "Low",
+        "confidence": "Medium",
+        "horizon": "Now",
+        "impact": "Medium",
+        "dependencies": [],
+        "artefact": "bva-pack-builder"
+      },
+      "data_movements": 0
+    },
+    {
+      "id": "S14",
+      "name": "Answer CFO follow-ups",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "phase": "Distribute",
+      "effort_minutes": 60,
+      "pain_points": [
+        "Going back into the data"
+      ],
+      "next": [
+        "END"
+      ],
+      "automation": {
+        "category": "AI",
+        "recommendation": "Keep the month's data in a ChatGPT Project for fast Q&A and drill-downs.",
+        "tool": "ChatGPT Project",
+        "future_effort_minutes": 30,
+        "build_effort": "Low",
+        "confidence": "Medium",
+        "horizon": "Now",
+        "impact": "Medium",
+        "dependencies": [],
+        "artefact": "Project setup"
+      },
+      "data_movements": 0
+    },
+    {
+      "id": "END",
+      "name": "Pack with CFO",
+      "type": "end",
+      "lane": "CFO"
+    }
+  ],
+  "future_steps": [
+    {
+      "id": "FSTART",
+      "name": "WD-2: request cycle starts",
+      "type": "start",
+      "lane": "FP&A Analyst",
+      "next": [
+        "F1"
+      ]
+    },
+    {
+      "id": "F1",
+      "name": "Send standard BU request",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "category": "AI",
+      "effort_minutes": 10,
+      "replaces": [
+        "S3"
+      ],
+      "artefact": "bva-data-prep",
+      "next": [
+        "F2"
+      ],
+      "description": "Skill drafts the standard request (template link, WD+2 cut-off); tracks who has submitted",
+      "data_movements": 0
+    },
+    {
+      "id": "F2",
+      "name": "Submit on standard template by WD+2",
+      "type": "task",
+      "lane": "BU Controllers",
+      "category": "STD",
+      "effort_minutes": 150,
+      "replaces": [
+        "S4"
+      ],
+      "artefact": "BU submission template",
+      "next": [
+        "F4"
+      ],
+      "description": "BUs fill the standard template incl. mandatory reason column",
+      "data_movements": 1
+    },
+    {
+      "id": "F3",
+      "name": "Run saved SAP & Adaptive reports",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "category": "STD",
+      "effort_minutes": 25,
+      "replaces": [
+        "S1",
+        "S2"
+      ],
+      "next": [
+        "F4"
+      ],
+      "description": "Saved KSB1 variant + saved Adaptive report; drop files in the cycle folder",
+      "artefact": "Saved report specs",
+      "data_movements": 2
+    },
+    {
+      "id": "F4",
+      "name": "Run bva-data-prep skill",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "category": "PY",
+      "effort_minutes": 25,
+      "replaces": [
+        "S5",
+        "S6",
+        "S7",
+        "S8",
+        "D1"
+      ],
+      "artefact": "bva-data-prep",
+      "description": "Consolidate, map, FX, TB tie-out, variances + check summary",
+      "next": [
+        "FD1"
+      ],
+      "data_movements": 1
+    },
+    {
+      "id": "FD1",
+      "name": "All checks pass?",
+      "type": "decision",
+      "lane": "FP&A Analyst",
+      "next": [
+        {
+          "to": "F6",
+          "label": "Yes"
+        },
+        {
+          "to": "F5",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "name": "Resolve exceptions",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "category": "AST",
+      "effort_minutes": 20,
+      "next": [
+        "F4"
+      ],
+      "description": "Map new accounts, chase missing BUs (skill drafts chaser), re-run",
+      "data_movements": 0
+    },
+    {
+      "id": "F6",
+      "name": "Run bva-pack-builder skill",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "category": "AI",
+      "effort_minutes": 75,
+      "replaces": [
+        "S9",
+        "S10"
+      ],
+      "artefact": "bva-pack-builder",
+      "description": "Draft commentary + deck from template; analyst edits",
+      "next": [
+        "F7"
+      ],
+      "data_movements": 1
+    },
+    {
+      "id": "F7",
+      "name": "Review pack + check summary",
+      "type": "task",
+      "lane": "FP&A Manager",
+      "category": "MAN",
+      "effort_minutes": 45,
+      "is_control": true,
+      "replaces": [
+        "S11"
+      ],
+      "next": [
+        "F8"
+      ],
+      "description": "Manager reviews check summary first, then pack; sign-off by email (retained)",
+      "artefact": "Check summary (from skills)",
+      "data_movements": 0
+    },
+    {
+      "id": "F8",
+      "name": "Apply review comments",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "category": "AST",
+      "effort_minutes": 45,
+      "replaces": [
+        "S12"
+      ],
+      "next": [
+        "F9"
+      ],
+      "description": "Skill regenerates affected slides/commentary after edits",
+      "data_movements": 0
+    },
+    {
+      "id": "F9",
+      "name": "Send pack; Q&A in Project",
+      "type": "task",
+      "lane": "FP&A Analyst",
+      "category": "AI",
+      "effort_minutes": 35,
+      "replaces": [
+        "S13",
+        "S14"
+      ],
+      "next": [
+        "FEND"
+      ],
+      "description": "Skill drafts cover email; month's data kept in a ChatGPT Project for follow-ups",
+      "artefact": "bva-pack-builder + Project",
+      "data_movements": 1
+    },
+    {
+      "id": "FEND",
+      "name": "Pack with CFO (WD+5)",
+      "type": "end",
+      "lane": "CFO"
+    }
+  ],
+  "files": [
+    {
+      "name": "BvA_master_Oct.xlsx",
+      "role": "working",
+      "step_ids": [
+        "S5",
+        "S6",
+        "S7",
+        "S8"
+      ],
+      "summary": "4 sheets (1 hidden), 198 formulas",
+      "signals": [
+        "Typed-in overrides in Calc C9, C17",
+        "1 formula links to an external budget file"
+      ]
+    },
+    {
+      "name": "APAC_pack_Oct.pptx",
+      "role": "output",
+      "step_ids": [
+        "S10"
+      ],
+      "summary": "3 slides, charts pasted as pictures",
+      "signals": [
+        "~42 numbers typed in slide text"
+      ]
+    },
+    {
+      "name": "BU_DACH_adjustments.csv",
+      "role": "input",
+      "step_ids": [
+        "S4"
+      ],
+      "summary": "3 rows x 4 cols",
+      "signals": [
+        "Duplicate row",
+        "Bracket negatives"
+      ]
+    },
+    {
+      "name": "RE_ India reforecast.eml",
+      "role": "email",
+      "step_ids": [
+        "S4"
+      ],
+      "summary": "Numbers in body, no attachment",
+      "signals": []
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "BU controllers spend ~30 min each per cycle preparing adjustments (not confirmed)",
+      "status": "Corrected",
+      "response": "It's 8 BUs x 45 min, not 30"
+    },
+    {
+      "text": "Two review rounds per cycle on average",
+      "status": "Open",
+      "response": ""
+    },
+    {
+      "text": "Outlook connector can be enabled for the FP&A group",
+      "status": "Open",
+      "response": ""
+    }
+  ],
+  "open_questions": [
+    {
+      "text": "Can SAP KSB1 export be scheduled to SharePoint by IT?",
+      "status": "Open",
+      "response": ""
+    },
+    {
+      "text": "Who owns the GL-to-P&L mapping going forward?",
+      "status": "Open",
+      "response": ""
+    },
+    {
+      "text": "Master file has typed-in overrides in Calc!C9 and C17 - who makes these adjustments and are they a recurring step?",
+      "status": "Open",
+      "response": ""
+    }
+  ],
+  "review": {
+    "reviewed_at": "2026-11-29T13:05:41.162Z",
+    "reviewer": "FP&A Analyst",
+    "general_comments": "",
+    "changelog": [
+      {
+        "at": "2026-11-29T13:05:39.006Z",
+        "view": "current",
+        "step": "S5",
+        "field": "effort_minutes",
+        "from": 120,
+        "to": 90
+      },
+      {
+        "at": "2026-11-29T13:05:39.038Z",
+        "view": "current",
+        "step": "S5",
+        "field": "review_comment",
+        "from": null,
+        "to": "We actually use Power Query for half of this already"
+      },
+      {
+        "at": "2026-11-29T13:05:39.792Z",
+        "view": "current",
+        "step": "S4",
+        "field": "assumed",
+        "from": true,
+        "to": null
+      },
+      {
+        "at": "2026-11-29T13:05:39.925Z",
+        "view": "current",
+        "step": "S15",
+        "field": "(added step)",
+        "from": null,
+        "to": "after S6"
+      },
+      {
+        "at": "2026-11-29T13:05:39.963Z",
+        "view": "current",
+        "step": "S15",
+        "field": "name",
+        "from": "New step",
+        "to": "Check FX rates vs treasury"
+      },
+      {
+        "at": "2026-11-29T13:05:39.997Z",
+        "view": "current",
+        "step": "S15",
+        "field": "effort_minutes",
+        "from": null,
+        "to": 15
+      },
+      {
+        "at": "2026-11-29T13:05:40.195Z",
+        "view": "current",
+        "step": "S13",
+        "field": "(deleted step)",
+        "from": "Email pack to CFO",
+        "to": null
+      },
+      {
+        "at": "2026-11-29T13:05:40.284Z",
+        "view": "current",
+        "step": "(assumptions[0])",
+        "field": "status",
+        "from": "Open",
+        "to": "Corrected"
+      },
+      {
+        "at": "2026-11-29T13:05:40.333Z",
+        "view": "current",
+        "step": "(assumptions[0])",
+        "field": "response",
+        "from": "",
+        "to": "It's 8 BUs x 45 min, not 30"
+      }
+    ],
+    "source_file": "embedded",
+    "checks": [
+      "WARNING: current: S15 has no recommendation category"
+    ]
+  }
+}

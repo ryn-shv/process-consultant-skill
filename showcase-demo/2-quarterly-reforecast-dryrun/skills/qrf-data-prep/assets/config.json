@@ -1,0 +1,56 @@
+{
+  "_readme": "Business rules for qrf-data-prep. Edit values here, not in the script. Owner: FP&A Analyst (reforecast owner); changes approved by FP&A Manager and logged in SKILL.md change log.",
+  "process": "Quarterly reforecast close",
+  "currency": "USD",
+  "amount_units": "whole USD (not thousands)",
+  "regions": {
+    "NA East": ["na east", "naeast", "us east", "north america east"],
+    "NA West": ["na west", "nawest", "us west", "north america west"],
+    "LATAM": ["latam", "latin america"],
+    "UK&I": ["uk&i", "uki", "uk and ireland", "uk"],
+    "DACH": ["dach"],
+    "France": ["france", "fr"],
+    "Nordics": ["nordics", "nordic"],
+    "Southern Europe": ["southern europe", "south europe", "seu"],
+    "Middle East": ["middle east", "mea", "me"],
+    "India": ["india", "in"],
+    "Greater China": ["greater china", "china", "gc"],
+    "ANZ": ["anz", "australia", "australia new zealand"]
+  },
+  "model_lines": [
+    "Salaries & benefits", "Contractors", "Travel & entertainment", "Marketing", "Facilities",
+    "IT & software", "Professional fees", "Other opex", "Capex"
+  ],
+  "quarters": ["Q1", "Q2", "Q3", "Q4"],
+  "column_aliases": {
+    "region": ["region", "region name", "business unit", "bu"],
+    "cost_line": ["cost line", "line", "cost category", "category", "expense line", "account description", "description", "item", "line item", "model line", "reporting line"],
+    "reason": ["reason", "comment", "comments", "explanation", "notes", "commentary", "driver"],
+    "quarter": ["quarter", "period", "qtr"],
+    "amount": ["amount", "value", "forecast", "usd", "reforecast"]
+  },
+  "quarter_aliases": {
+    "Q1": ["q1", "qtr 1", "qtr1", "quarter 1", "jan-mar", "q1 fcst", "q1 forecast"],
+    "Q2": ["q2", "qtr 2", "qtr2", "quarter 2", "apr-jun", "q2 fcst", "q2 forecast"],
+    "Q3": ["q3", "qtr 3", "qtr3", "quarter 3", "jul-sep", "q3 fcst", "q3 forecast"],
+    "Q4": ["q4", "qtr 4", "qtr4", "quarter 4", "oct-dec", "q4 fcst", "q4 forecast"]
+  },
+  "variance": {
+    "abs_threshold": 250000,
+    "pct_threshold": 0.10,
+    "rule": "both",
+    "_rule_help": "both = flag when |variance| >= abs_threshold AND |variance %| >= pct_threshold; either = flag when either is met"
+  },
+  "unit_check_ratio": [300, 3000],
+  "recon": {
+    "AP": {"amount_column_aliases": ["amount remaining", "open amount", "remaining amount", "amount due", "amount"], "gl_accounts": ["2000"], "tb_sign": -1, "tolerance": 0},
+    "AR": {"amount_column_aliases": ["amount remaining", "open balance", "amount due remaining", "amount"], "gl_accounts": ["1200"], "tb_sign": 1, "tolerance": 0},
+    "FA": {"amount_column_aliases": ["net book value", "nbv", "book value"], "gl_accounts": ["1500", "1550"], "tb_sign": 1, "tolerance": 1000}
+  },
+  "tb_columns": {
+    "account": ["account", "gl account", "natural account", "account number"],
+    "balance": ["ending balance", "closing balance", "balance", "period end balance"],
+    "debit": ["debit", "ending debit"],
+    "credit": ["credit", "ending credit"]
+  }
+}

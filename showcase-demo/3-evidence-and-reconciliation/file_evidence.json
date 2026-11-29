@@ -1,0 +1,224 @@
+[
+  {
+    "file": "files/APAC_pack_Oct.pptx",
+    "size": "30 KB",
+    "type": "powerpoint",
+    "signals": [
+      "3 slide(s) have pictures but no native charts/tables - charts/tables are probably pasted as images (manual copy-paste each cycle).",
+      "About 42 numbers typed in slide text - commentary numbers must tie to the data (an automated check is valuable)."
+    ],
+    "slides": 3,
+    "slide_detail": [
+      {
+        "n": 1,
+        "title": "APAC BvA October",
+        "charts": 0,
+        "tables": 0,
+        "pictures": 1,
+        "linked_or_embedded_objects": 0,
+        "numbers_in_text": 14
+      },
+      {
+        "n": 2,
+        "title": "Revenue vs budget",
+        "charts": 0,
+        "tables": 0,
+        "pictures": 1,
+        "linked_or_embedded_objects": 0,
+        "numbers_in_text": 14
+      },
+      {
+        "n": 3,
+        "title": "Opex by line",
+        "charts": 0,
+        "tables": 0,
+        "pictures": 1,
+        "linked_or_embedded_objects": 0,
+        "numbers_in_text": 14
+      }
+    ],
+    "layouts": 11
+  },
+  {
+    "file": "files/BU_DACH_adjustments.csv",
+    "size": "127 B",
+    "type": "csv",
+    "signals": [
+      "1 duplicate row(s) - is de-duplication a manual step?",
+      "Negative numbers in brackets e.g. (1,234) - text-formatted numbers need cleaning before use."
+    ],
+    "delimiter": ",",
+    "rows": 3,
+    "columns": [
+      "Entity",
+      "Account",
+      "Adjustment",
+      "Reason"
+    ],
+    "numeric_columns": [
+      "Account",
+      "Adjustment"
+    ],
+    "date_columns": [],
+    "mostly_empty_columns": []
+  },
+  {
+    "file": "files/BvA_master_Oct.xlsx",
+    "size": "46 KB",
+    "type": "excel",
+    "sheets": [
+      {
+        "name": "GL_dump",
+        "state": "visible",
+        "rows": 1501,
+        "cols": 5,
+        "formulas": 0,
+        "numbers": 1500,
+        "text_cells": 6005,
+        "header_row": 1,
+        "columns": [
+          "Company",
+          "Cost Center",
+          "Account",
+          "Period",
+          "Amount"
+        ],
+        "functions": {},
+        "refers_to_sheets": {},
+        "external_formulas": 0,
+        "overrides": [],
+        "pivot_tables": 0,
+        "charts": 0,
+        "data_validations": 0,
+        "tables": [],
+        "merged_ranges": 0,
+        "comments": 0,
+        "referenced_by_other_sheets": 194
+      },
+      {
+        "name": "Mapping",
+        "state": "visible",
+        "rows": 6,
+        "cols": 2,
+        "formulas": 0,
+        "numbers": 0,
+        "text_cells": 12,
+        "header_row": 1,
+        "columns": [
+          "Account",
+          "P&L line"
+        ],
+        "functions": {},
+        "refers_to_sheets": {},
+        "external_formulas": 0,
+        "overrides": [],
+        "pivot_tables": 0,
+        "charts": 0,
+        "data_validations": 0,
+        "tables": [],
+        "merged_ranges": 0,
+        "comments": 0,
+        "referenced_by_other_sheets": 40
+      },
+      {
+        "name": "Calc",
+        "state": "visible",
+        "rows": 41,
+        "cols": 5,
+        "formulas": 198,
+        "numbers": 2,
+        "text_cells": 5,
+        "header_row": 1,
+        "columns": [
+          "Account",
+          "P&L line",
+          "Actual",
+          "Budget",
+          "Variance"
+        ],
+        "functions": {
+          "SUMIFS": 77,
+          "VLOOKUP": 40
+        },
+        "refers_to_sheets": {
+          "GL_dump": 194,
+          "Mapping": 40,
+          "Budget": 1
+        },
+        "external_formulas": 1,
+        "overrides": [
+          {
+            "column": "C",
+            "formulas": 38,
+            "hardcoded": 2,
+            "examples": [
+              "C9",
+              "C17"
+            ]
+          }
+        ],
+        "pivot_tables": 0,
+        "charts": 0,
+        "data_validations": 0,
+        "tables": [],
+        "merged_ranges": 0,
+        "comments": 0,
+        "referenced_by_other_sheets": 0
+      },
+      {
+        "name": "Old_map_2024",
+        "state": "hidden",
+        "rows": 2,
+        "cols": 2,
+        "formulas": 0,
+        "numbers": 0,
+        "text_cells": 4,
+        "header_row": 1,
+        "columns": [
+          "Account",
+          "Line"
+        ],
+        "functions": {},
+        "refers_to_sheets": {},
+        "external_formulas": 0,
+        "overrides": [],
+        "pivot_tables": 0,
+        "charts": 0,
+        "data_validations": 0,
+        "tables": [],
+        "merged_ranges": 0,
+        "comments": 0,
+        "referenced_by_other_sheets": 0
+      }
+    ],
+    "signals": [
+      "'GL_dump': 1,501 rows of pasted values, no formulas - a data dump/extract pasted in each cycle.",
+      "'Calc': 40 lookup formulas into 'GL_dump', 'Mapping', 'Budget' - a mapping/matching step exists (is the mapping table maintained, and by whom?).",
+      "'Calc': 77 SUMIFS/COUNTIFS-type formulas - aggregation/reporting logic (rules a script could reproduce).",
+      "'Calc': 1 formulas reference other files/paths.",
+      "'Calc' column C: 2 typed-in number(s) among 38 formulas (e.g. C9, C17) - manual overrides/adjustments; who makes them and why?",
+      "Sheet 'Old_map_2024' is hidden - legacy logic or a step nobody mentioned?",
+      "Sheet 'GL_dump' is input/reference data used by 194 formulas elsewhere (mapping, rates or raw data tab).",
+      "Sheet 'Mapping' is input/reference data used by 40 formulas elsewhere (mapping, rates or raw data tab)."
+    ],
+    "has_macros": false,
+    "has_power_query": false,
+    "data_connections": [],
+    "external_link_parts": 0,
+    "external_links": [],
+    "defined_names": 0
+  },
+  {
+    "file": "files/RE_ India reforecast.eml",
+    "size": "260 B",
+    "type": "email",
+    "signals": [
+      "Numbers typed in the email body with no attachment - data arrives unstructured (AI extraction + total check, or a standard template)."
+    ],
+    "subject": "RE: India reforecast",
+    "from_domain": "example.com",
+    "recipients": 1,
+    "date": "Mon, 02 Nov 2026 10:00:00 +0530",
+    "attachments": []
+  }
+]

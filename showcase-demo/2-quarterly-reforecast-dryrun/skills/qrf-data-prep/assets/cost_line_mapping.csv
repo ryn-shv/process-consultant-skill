@@ -1,0 +1,31 @@
+region,regional_cost_line,model_line
+*,Salaries & benefits,Salaries & benefits
+*,Salaries,Salaries & benefits
+*,Payroll,Salaries & benefits
+*,Staff costs,Salaries & benefits
+*,People costs,Salaries & benefits
+*,Contractors,Contractors
+*,Temp staff,Contractors
+*,Consultants,Contractors
+*,Travel & entertainment,Travel & entertainment
+*,T&E,Travel & entertainment
+*,Travel,Travel & entertainment
+*,Marketing,Marketing
+*,Marketing & events,Marketing
+*,Events,Marketing
+*,Facilities,Facilities
+*,Rent,Facilities
+*,Office costs,Facilities
+*,IT & software,IT & software
+*,Software licences,IT & software
+*,IT,IT & software
+*,Professional fees,Professional fees
+*,Legal & audit,Professional fees
+*,Other opex,Other opex
+*,Other,Other opex
+*,Sundry,Other opex
+*,Capex,Capex
+*,Capital expenditure,Capex
+DACH,Personalkosten,Salaries & benefits
+France,Frais de personnel,Salaries & benefits
+Greater China,Advisory,Professional fees

@@ -1,0 +1,73 @@
+flowchart LR
+  classDef ELIM fill:#e5e7eb,stroke:#6b7280,color:#0f172a,stroke-dasharray:4 3
+  classDef STD fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef AI fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef PY fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef SYS fill:#cffafe,stroke:#0891b2,color:#0f172a
+  classDef AST fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef MAN fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef CTRL stroke:#b91c1c,stroke-width:3px
+  subgraph L0["FP&A Analyst"]
+    n_START(["GL close complete (WD+3)"])
+    n_S1["S1 Export GL actuals from SAP<br/>45→15 min"]
+    n_S2["S2 Download budget from Adaptive<br/>20→10 min"]
+    n_S3["S3 Request & chase BU adjustments<br/>60→10 min"]
+    n_D1{"All BU files in and usable?"}
+    n_S5["S5 Consolidate into master Excel<br/>120→10 min"]
+    n_S6["S6 Map accounts to P&L lines & FX<br/>60→5 min"]
+    n_S7["S7 Tie out to trial balance<br/>30→5 min"]
+    n_S8["S8 Calculate variances & flag items<br/>45→5 min"]
+    n_S9["S9 Write variance commentary<br/>120→45 min"]
+    n_S10["S10 Build PowerPoint deck<br/>180→30 min"]
+    n_S12["S12 Make review changes<br/>90→45 min"]
+    n_S13["S13 Email pack to CFO<br/>10→5 min"]
+    n_S14["S14 Answer CFO follow-ups<br/>60→30 min"]
+  end
+  subgraph L1["BU Controllers"]
+    n_S4["S4 Send adjustment files<br/>240→150 min<br/>(ASSUMED)"]
+  end
+  subgraph L2["FP&A Manager"]
+    n_S11["S11 Review pack<br/>60→45 min"]
+    n_D2{"Changes needed?"}
+  end
+  subgraph L3["CFO"]
+    n_END(["Pack with CFO"])
+  end
+  n_START --> n_S1
+  n_START --> n_S2
+  n_START --> n_S3
+  n_S1 --> n_S5
+  n_S2 --> n_S5
+  n_S3 --> n_S4
+  n_S4 --> n_D1
+  n_D1 -- Yes --> n_S5
+  n_D1 -- No --> n_S3
+  n_S5 --> n_S6
+  n_S6 --> n_S7
+  n_S7 --> n_S8
+  n_S8 --> n_S9
+  n_S9 --> n_S10
+  n_S10 --> n_S11
+  n_S11 --> n_D2
+  n_D2 -- Yes --> n_S12
+  n_D2 -- No --> n_S13
+  n_S12 --> n_S11
+  n_S13 --> n_S14
+  n_S14 --> n_END
+  class n_S1 STD
+  class n_S2 STD
+  class n_S3 AI
+  class n_S4 STD
+  class n_D1 PY
+  class n_S5 PY
+  class n_S6 PY
+  class n_S7 PY
+  class n_S7 CTRL
+  class n_S8 PY
+  class n_S9 AST
+  class n_S10 PY
+  class n_S11 MAN
+  class n_S11 CTRL
+  class n_S12 AST
+  class n_S13 AI
+  class n_S14 AI

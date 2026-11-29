@@ -1,0 +1,41 @@
+{
+  "process": "Quarterly reforecast close",
+  "runs_per_year": 4,
+  "steps_current": 14,
+  "steps_assumed": 10,
+  "assumed_process_fields": [],
+  "hours_per_run_current": 31.0,
+  "hours_per_year_current": 124.0,
+  "hours_per_run_by_lane_current": {
+    "FP&A Analyst": 29.5,
+    "Regional Finance Leads": 0.0,
+    "FP&A Manager": 1.5
+  },
+  "handoffs_current": 8,
+  "manual_data_movements_current": 10,
+  "manual_data_movements_basis": "heuristic (add data_movements per step for an exact count)",
+  "control_points_current": 3,
+  "steps_assessed": 14,
+  "elapsed_days_current": 9,
+  "hours_per_run_future_step_estimates": 11.17,
+  "hours_per_year_future_step_estimates": 44.7,
+  "hours_per_run_by_lane_future": {
+    "FP&A Analyst": 9.83,
+    "Regional Finance Leads": 0.0,
+    "FP&A Manager": 1.33
+  },
+  "elapsed_days_future": 7,
+  "steps_future": 12,
+  "hours_per_run_future_design": 11.17,
+  "hours_per_year_future_design": 44.7,
+  "hours_per_run_by_lane_future_design": {
+    "FP&A Analyst": 9.83,
+    "Regional Finance Leads": 0.0,
+    "FP&A Manager": 1.33
+  },
+  "handoffs_future": 8,
+  "manual_data_movements_future": 4,
+  "saving_basis": "future-state design",
+  "saving_pct": 64.0,
+  "hours_per_year_saved": 79.3
+}

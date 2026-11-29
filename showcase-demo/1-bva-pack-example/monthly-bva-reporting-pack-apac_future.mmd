@@ -1,0 +1,51 @@
+flowchart LR
+  classDef ELIM fill:#e5e7eb,stroke:#6b7280,color:#0f172a,stroke-dasharray:4 3
+  classDef STD fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef AI fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef PY fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef SYS fill:#cffafe,stroke:#0891b2,color:#0f172a
+  classDef AST fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef MAN fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef CTRL stroke:#b91c1c,stroke-width:3px
+  subgraph L0["FP&A Analyst"]
+    n_FSTART(["WD-2: request cycle starts"])
+    n_F1["F1 Send standard BU request<br/>10 min"]
+    n_F3["F3 Run saved SAP & Adaptive reports<br/>25 min"]
+    n_F4["F4 Run bva-data-prep skill<br/>25 min"]
+    n_FD1{"All checks pass?"}
+    n_F5["F5 Resolve exceptions<br/>20 min"]
+    n_F6["F6 Run bva-pack-builder skill<br/>75 min"]
+    n_F8["F8 Apply review comments<br/>45 min"]
+    n_F9["F9 Send pack; Q&A in Project<br/>35 min"]
+  end
+  subgraph L1["BU Controllers"]
+    n_F2["F2 Submit on standard template by WD+2<br/>150 min"]
+  end
+  subgraph L2["FP&A Manager"]
+    n_F7["F7 Review pack + check summary<br/>45 min"]
+  end
+  subgraph L3["CFO"]
+    n_FEND(["Pack with CFO (WD+5)"])
+  end
+  n_FSTART --> n_F1
+  n_F1 --> n_F2
+  n_F2 --> n_F4
+  n_F3 --> n_F4
+  n_F4 --> n_FD1
+  n_FD1 -- Yes --> n_F6
+  n_FD1 -- No --> n_F5
+  n_F5 --> n_F4
+  n_F6 --> n_F7
+  n_F7 --> n_F8
+  n_F8 --> n_F9
+  n_F9 --> n_FEND
+  class n_F1 AI
+  class n_F2 STD
+  class n_F3 STD
+  class n_F4 PY
+  class n_F5 AST
+  class n_F6 AI
+  class n_F7 MAN
+  class n_F7 CTRL
+  class n_F8 AST
+  class n_F9 AI

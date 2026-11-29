@@ -1,0 +1,20 @@
+{
+  "process": "Quarterly reforecast close",
+  "runs_per_year": 4,
+  "steps_current": 14,
+  "steps_assumed": 10,
+  "assumed_process_fields": [],
+  "hours_per_run_current": 31.0,
+  "hours_per_year_current": 124.0,
+  "hours_per_run_by_lane_current": {
+    "FP&A Analyst": 29.5,
+    "Regional Finance Leads": 0.0,
+    "FP&A Manager": 1.5
+  },
+  "handoffs_current": 8,
+  "manual_data_movements_current": 10,
+  "manual_data_movements_basis": "heuristic (add data_movements per step for an exact count)",
+  "control_points_current": 3,
+  "steps_assessed": 0,
+  "elapsed_days_current": 9
+}

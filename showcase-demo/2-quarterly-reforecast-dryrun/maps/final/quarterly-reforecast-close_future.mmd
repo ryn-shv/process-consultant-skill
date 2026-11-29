@@ -1,0 +1,69 @@
+flowchart LR
+  classDef ELIM fill:#e5e7eb,stroke:#6b7280,color:#0f172a,stroke-dasharray:4 3
+  classDef STD fill:#fef3c7,stroke:#d97706,color:#0f172a
+  classDef AI fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+  classDef PY fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef SYS fill:#cffafe,stroke:#0891b2,color:#0f172a
+  classDef AST fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef MAN fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef CTRL stroke:#b91c1c,stroke-width:3px
+  subgraph L0["FP&A Analyst"]
+    n_FSTART(["WD-5: cycle starts"])
+    n_F1["F1 Send standard request + template<br/>10 min"]
+    n_F3["F3 Run saved Oracle reports (WD+3)<br/>20 min"]
+    n_F4["F4 Upload submissions; track & chase<br/>120 min"]
+    n_FD1{"12/12 regions valid?"}
+    n_F5["F5 Run qrf-data-prep<br/>80 min"]
+    n_FD2{"All checks pass?"}
+    n_F6["F6 Resolve exceptions and re-run<br/>20 min"]
+    n_F7["F7 Paste load tab; send flag summary<br/>30 min"]
+    n_F9["F9 Answer questions in cycle Project<br/>120 min"]
+    n_F10["F10 Run qrf-deck-builder; edit<br/>180 min"]
+    n_F12["F12 Send deck (drafted cover email)<br/>10 min"]
+  end
+  subgraph L1["Regional Finance Leads"]
+    n_F2["F2 Submit on standard template by WD+5"]
+  end
+  subgraph L2["FP&A Manager"]
+    n_F8["F8 Review reforecast + check summary<br/>50 min"]
+    n_FD3{"Questions?"}
+    n_F11["F11 Review deck<br/>30 min"]
+  end
+  subgraph L3["CFO Staff"]
+    n_FEND(["Deck at CFO staff meeting (WD+10)"])
+  end
+  n_FSTART --> n_F1
+  n_FSTART --> n_F3
+  n_F1 --> n_F2
+  n_F2 --> n_F4
+  n_F3 --> n_F5
+  n_F4 --> n_FD1
+  n_FD1 -- Yes --> n_F5
+  n_FD1 -- No - chase --> n_F4
+  n_F5 --> n_FD2
+  n_FD2 -- Yes --> n_F7
+  n_FD2 -- No --> n_F6
+  n_F6 --> n_F5
+  n_F7 --> n_F8
+  n_F8 --> n_FD3
+  n_FD3 -- Yes --> n_F9
+  n_FD3 -- No --> n_F10
+  n_F9 --> n_F8
+  n_F10 --> n_F11
+  n_F11 --> n_F12
+  n_F12 --> n_FEND
+  class n_F1 AI
+  class n_F2 STD
+  class n_F3 STD
+  class n_F4 AI
+  class n_F5 PY
+  class n_F5 CTRL
+  class n_F6 AST
+  class n_F7 AI
+  class n_F8 MAN
+  class n_F8 CTRL
+  class n_F9 AST
+  class n_F10 PY
+  class n_F11 MAN
+  class n_F11 CTRL
+  class n_F12 AI

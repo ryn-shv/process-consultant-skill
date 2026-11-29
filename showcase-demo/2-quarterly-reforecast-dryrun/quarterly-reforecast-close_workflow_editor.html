@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow Review</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg:#f8fafc; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --lane-a:#f8fafc; --lane-b:#f1f5f9; --lane-h:#e2e8f0; --accent:#2563eb; --accent-soft:#dbeafe;
+  --warn:#b45309; --warn-soft:#fffbeb; --danger:#b91c1c; --ok:#15803d;
+  --edge:#475569; --edge-back:#94a3b8; --input:#ffffff; --node-ink:#0f172a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0b1220; --panel:#111827; --ink:#e5e7eb; --muted:#94a3b8; --line:#1f2937;
+    --lane-a:#0f172a; --lane-b:#131c2e; --lane-h:#1e293b; --accent:#60a5fa; --accent-soft:#1e3a8a;
+    --warn:#f59e0b; --warn-soft:#2a1f0a; --danger:#f87171; --ok:#4ade80;
+    --edge:#cbd5e1; --edge-back:#64748b; --input:#0f172a;
+  }
+}
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+header h1 { font-size:17px; margin:0; }
+header .sub { color:var(--muted); font-size:12px; }
+.metrics { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; white-space:nowrap; }
+.chip.warn { color:var(--warn); border-color:var(--warn); }
+.spacer { flex:1; }
+button, .btn { font:inherit; font-size:13px; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:7px; padding:5px 11px; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+button.danger { color:var(--danger); }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+.seg button { border:0; border-radius:0; }
+.seg button.on { background:var(--accent-soft); color:var(--ink); font-weight:600; }
+.banner { display:none; padding:8px 16px; background:var(--warn-soft); color:var(--warn); border-bottom:1px solid var(--line); font-size:13px; }
+.banner.show { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+main { display:grid; grid-template-columns:minmax(0,1fr) 400px; min-height:calc(100vh - 60px); }
+#canvasWrap { overflow:auto; padding:12px; }
+#diagram { display:block; }
+aside { border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; max-height:calc(100vh - 60px); position:sticky; top:60px; }
+.tabs { display:flex; border-bottom:1px solid var(--line); }
+.tabs button { flex:1; border:0; border-radius:0; border-bottom:2px solid transparent; background:transparent; padding:9px 4px; }
+.tabs button.on { border-bottom-color:var(--accent); font-weight:600; }
+.tabpane { padding:12px 14px 40px; overflow:auto; flex:1; }
+.hint { color:var(--muted); font-size:12px; margin:4px 0 10px; }
+.field { margin:0 0 9px; }
+.field label { display:block; font-size:11.5px; color:var(--muted); margin-bottom:2px; text-transform:uppercase; letter-spacing:.03em; }
+.field input[type=text], .field input[type=number], .field select, .field textarea { width:100%; font:inherit; font-size:13px; color:var(--ink); background:var(--input); border:1px solid var(--line); border-radius:6px; padding:5px 7px; }
+.field textarea { min-height:54px; resize:vertical; }
+.field.check label { display:flex; gap:6px; align-items:center; text-transform:none; font-size:13px; color:var(--ink); letter-spacing:0; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+h3 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:16px 0 8px; border-top:1px solid var(--line); padding-top:12px; }
+h3:first-child { border-top:0; padding-top:0; margin-top:0; }
+.comment textarea { border-color:var(--accent) !important; background:var(--accent-soft) !important; }
+.conn { display:grid; grid-template-columns:1fr 90px 28px; gap:6px; margin-bottom:6px; }
+.conn select, .conn input { font:inherit; font-size:12.5px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--input); color:var(--ink); }
+.item { border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; }
+.item .meta { display:grid; grid-template-columns:130px 1fr; gap:6px; margin-top:6px; }
+.status-Open { border-left:3px solid var(--warn); }
+.status-Confirmed { border-left:3px solid var(--ok); }
+.status-Corrected { border-left:3px solid var(--accent); }
+.status-Rejected { border-left:3px solid var(--danger); }
+.check-ok { color:var(--ok); }
+.check-warn { color:var(--warn); }
+.check-err { color:var(--danger); }
+ul.plain { padding-left:18px; margin:4px 0; }
+.log { font-size:12px; border-bottom:1px solid var(--line); padding:5px 0; }
+.log code { font-size:11.5px; }
+#tableWrap { padding:0 12px 24px; }
+table.steps { border-collapse:collapse; width:100%; font-size:12.5px; background:var(--panel); }
+table.steps th, table.steps td { border-bottom:1px solid var(--line); padding:5px 7px; text-align:left; vertical-align:top; }
+table.steps th { position:sticky; top:0; background:var(--lane-h); font-size:11.5px; }
+table.steps tr { cursor:pointer; }
+table.steps tr.sel td { background:var(--accent-soft); }
+.tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:4px; border:1px solid; }
+.empty { padding:40px; text-align:center; color:var(--muted); }
+svg text { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+.node { cursor:pointer; }
+@media (max-width: 900px) {
+  main { grid-template-columns:1fr; }
+  aside { position:static; max-height:none; border-left:0; border-top:1px solid var(--line); }
+}
+@media print { aside, header button, .seg, .banner { display:none !important; } main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">Workflow review</h1>
+    <div class="sub" id="subtitle">Click any step to inspect or edit it. Save when done and upload the file back to ChatGPT.</div>
+  </div>
+  <div class="seg" id="viewSeg">
+    <button data-view="current" class="on">Current state</button>
+    <button data-view="future">Future state</button>
+  </div>
+  <div class="seg" id="zoomSeg" title="Zoom the flowchart">
+    <button data-zoom="out">−</button><button data-zoom="fit">Fit</button><button data-zoom="in">+</button>
+  </div>
+  <div class="metrics" id="metrics"></div>
+  <div class="spacer"></div>
+  <button id="btnInsert" title="Insert a new step after the selected one">+ Insert step after</button>
+  <button id="btnOpen" title="Open another model JSON">Open…</button>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  <button id="btnCopy" title="Copy the reviewed model to the clipboard">Copy JSON</button>
+  <button id="btnSave" class="primary" title="Download the reviewed model to upload back to ChatGPT">Save reviewed file</button>
+</header>
+<div class="banner" id="draftBanner">
+  <span>An unsaved draft of this workflow was found in this browser.</span>
+  <button id="btnRestore">Restore draft</button>
+  <button id="btnDiscard">Discard</button>
+</div>
+<main>
+  <div>
+    <div id="canvasWrap"><svg id="diagram" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="tableWrap"></div>
+  </div>
+  <aside>
+    <div class="tabs" id="tabs">
+      <button data-tab="step" class="on">Step</button>
+      <button data-tab="process">Process</button>
+      <button data-tab="assumptions">Assumptions</button>
+      <button data-tab="checks">Checks</button>
+      <button data-tab="changes">Changes</button>
+    </div>
+    <div class="tabpane" id="pane"></div>
+  </aside>
+</main>
+
+<script id="model-data" type="application/json">{"process": {"name": "Quarterly reforecast close", "function": "Finance", "team": "FP&A", "owner": "FP&A Analyst (reforecast owner)", "purpose": "Consolidate the 12 regional reforecasts with Oracle sub-ledger actuals, explain variances vs prior forecast and budget, and brief the CFO staff meeting", "trigger": "Oracle quarter-end soft close (WD+3) [ASSUMED]", "frequency": "quarterly", "runs_per_year": 4, "deadline": "Deck to CFO office by WD+12 for the staff meeting [ASSUMED]", "elapsed_days_current": 9, "elapsed_days_future": 7, "final_output": "12-slide CFO staff-meeting deck (fixed template)", "consumers": ["CFO", "CFO staff"], "date": "2026-11-29"}, "lanes": ["FP&A Analyst", "Regional Finance Leads", "FP&A Manager", "CFO Staff"], "steps": [{"id": "START", "name": "Oracle quarter-end soft close (WD+3)", "type": "start", "lane": "FP&A Analyst", "next": ["S1", "S2"]}, {"id": "S1", "name": "Download AP, AR, FA reports + GL TB", "type": "task", "lane": "FP&A Analyst", "phase": "Collect", "description": "Run three Oracle sub-ledger reports (AP, AR, Fixed Assets) and the GL trial balance for the quarter; download to Excel.", "inputs": ["Oracle AP, AR, FA sub-ledger reports", "Oracle GL trial balance"], "outputs": ["4 Oracle extracts (xlsx)"], "systems": ["Oracle"], "effort_minutes": 45, "assumed": true, "pain_points": ["Same parameters entered every quarter", "GL TB download not mentioned in narration - assumed"], "next": ["S7"], "automation": {"category": "STD", "recommendation": "Save the four Oracle reports with fixed parameters (period prompt only) and download to one cycle folder. Later: schedule them in Oracle to land in SharePoint.", "tool": "Oracle saved reports (now); Oracle scheduled report to SharePoint (later, confirm availability)", "future_effort_minutes": 20, "build_effort": "Low", "confidence": "Medium", "horizon": "Now", "impact": "Low", "dependencies": ["Oracle access to save report parameters"], "check": "Script checks period, row count and that all 4 files are present", "artefact": "Saved Oracle report spec"}}, {"id": "S2", "name": "Request reforecast inputs from 12 regions", "type": "task", "lane": "FP&A Analyst", "phase": "Collect", "description": "Email the 12 regional finance leads asking for their reforecast. No standard template or cut-off is given.", "inputs": ["Regional lead contact list"], "outputs": ["Request email"], "systems": ["Outlook"], "effort_minutes": 30, "assumed": true, "pain_points": ["No standard template or deadline stated"], "next": ["S3"], "automation": {"category": "AI", "recommendation": "Skill drafts the standard request: template attached, SharePoint drop folder, cut-off WD+5, named contact.", "tool": "ChatGPT skill", "future_effort_minutes": 10, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Low", "dependencies": [], "check": "Distribution list = 12 regions in config", "artefact": "qrf-data-prep"}}, {"id": "S3", "name": "Prepare and send regional reforecast", "type": "task", "lane": "Regional Finance Leads", "phase": "Collect", "description": "Each region sends its reforecast in its own shape: ~6 Excel attachments (all different layouts), ~3 numbers typed in the email body, ~3 dropped on SharePoint. Contributor effort not counted in the headline hours.", "outputs": ["12 regional submissions in mixed formats"], "systems": ["Excel", "Outlook", "SharePoint"], "wait_hours": 48, "assumed": true, "pain_points": ["Three channels, many layouts", "3-4 regions late each quarter"], "next": ["S4"], "automation": {"category": "STD", "recommendation": "One standard submission template (region, cost line from a drop-down, Q1-Q4, reason column), one SharePoint folder, cut-off WD+5. Email-body submissions still accepted during transition.", "tool": "Excel template + SharePoint folder", "build_effort": "Low", "confidence": "Low", "horizon": "Next", "impact": "High", "dependencies": ["Regional finance leads agree template and cut-off (FP&A Manager to sponsor)"], "check": "Template validation in qrf-data-prep", "artefact": "Regional submission template + request email"}}, {"id": "S4", "name": "Collect submissions and chase late regions", "type": "task", "lane": "FP&A Analyst", "phase": "Collect", "description": "Save attachments, copy numbers out of email bodies, download files from SharePoint, track who has sent, chase the late ones (usually 2 chases each).", "inputs": ["Emails", "SharePoint folder"], "outputs": ["12 regional files / notes"], "systems": ["Outlook", "SharePoint", "Excel"], "effort_minutes": 330, "wait_hours": 24, "pain_points": ["~1.5 days elapsed, ~5.5 hrs hands-on (assumed split)", "No tracker of who has submitted", "Copying numbers out of email text"], "next": ["D1"], "automation": {"category": "AI", "recommendation": "Upload all submissions (files + pasted email bodies) to the skill. AI turns email-body numbers into the standard layout; the script lists received / missing / invalid and the skill drafts chasers. Later: SharePoint/Outlook connector or a Power Automate flow saves attachments to the folder.", "tool": "ChatGPT skill (data analysis); later SharePoint/Outlook connector or Power Automate (confirm availability)", "future_effort_minutes": 120, "build_effort": "Medium", "confidence": "Medium", "horizon": "Now", "impact": "High", "dependencies": ["Later: connector or Power Automate enabled by admin"], "check": "Expected-vs-received checklist for 12 regions; email-extracted totals agree to any total stated in the email", "artefact": "qrf-data-prep"}}, {"id": "D1", "name": "All 12 regions in and usable?", "type": "decision", "lane": "FP&A Analyst", "next": [{"to": "S5", "label": "Yes"}, {"to": "S4", "label": "No - chase"}], "automation": {"category": "PY", "recommendation": "Automatic completeness and format check against the region list in config.", "tool": "ChatGPT skill (Python)", "future_effort_minutes": 0, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Medium", "check": "12/12 regions present and valid", "artefact": "qrf-data-prep"}}, {"id": "S5", "name": "Reformat regional inputs to model layout", "type": "task", "lane": "FP&A Analyst", "phase": "Prepare", "description": "Rebuild each region's numbers into the model's input layout (columns, periods, sign convention).", "inputs": ["12 regional submissions"], "outputs": ["Inputs in model layout"], "systems": ["Excel"], "effort_minutes": 240, "pain_points": ["Different layout per region", "Re-keying from email text", "Part of the 'another day' quoted"], "next": ["S6"], "automation": {"category": "PY", "recommendation": "Script finds the header row, recognises column names from an alias list, and reshapes every file into one long table (region, cost line, quarter, amount).", "tool": "ChatGPT skill (Python)", "future_effort_minutes": 30, "build_effort": "Medium", "confidence": "Medium", "horizon": "Now", "impact": "High", "dependencies": [], "check": "Sum of each region's file = sum loaded for that region; row counts in/out", "artefact": "qrf-data-prep"}}, {"id": "S6", "name": "Map cost lines and load into model", "type": "task", "lane": "FP&A Analyst", "phase": "Prepare", "description": "Map each region's cost-line names to the model's cost lines; paste regional and Oracle data into the 20-tab model.", "inputs": ["Inputs in model layout", "Mapping tab (partial) + analyst knowledge", "Reconciled Oracle actuals"], "outputs": ["Updated reforecast model"], "systems": ["Excel"], "effort_minutes": 180, "assumed": true, "pain_points": ["Mapping partly in a tab, partly from memory", "Regions rename lines", "Pasting into many tabs"], "next": ["S9"], "automation": {"category": "PY", "recommendation": "Mapping table held in the skill's assets; script applies it and lists unmapped lines for the analyst to map once. Output is a single load table to paste into one input tab.", "tool": "ChatGPT skill (Python)", "future_effort_minutes": 40, "build_effort": "Low", "confidence": "Medium", "horizon": "Now", "impact": "High", "dependencies": ["Mapping table documented from the model's mapping tab", "Later: model restructured to take one load tab"], "check": "0 unmapped lines; mapped total = unmapped total by region", "artefact": "qrf-data-prep"}}, {"id": "S7", "name": "Reconcile sub-ledgers to GL", "type": "task", "lane": "FP&A Analyst", "phase": "Prepare", "description": "Compare AP, AR and FA sub-ledger totals to the GL control accounts in the trial balance; investigate and email GL accounting about any break.", "inputs": ["AP, AR, FA extracts", "GL trial balance"], "outputs": ["Reconciliation (Excel)"], "systems": ["Excel"], "effort_minutes": 120, "is_control": true, "control_note": "Sub-ledger to GL tie-out before actuals are used in the reforecast", "pain_points": ["~2 hours by hand", "Break in about 1 quarter in 4 (assumed)"], "next": ["S6"], "automation": {"category": "PY", "recommendation": "Script totals each sub-ledger and compares to the GL control accounts in config, with tolerance; analyst reviews and keeps the output as evidence.", "tool": "ChatGPT skill (Python)", "future_effort_minutes": 30, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Medium", "dependencies": ["GL control-account list confirmed with accounting"], "check": "Difference within tolerance per ledger; breaks listed", "artefact": "qrf-data-prep"}}, {"id": "S9", "name": "Calculate variances vs prior forecast and budget", "type": "task", "lane": "FP&A Analyst", "phase": "Analyse", "description": "Compare the new reforecast with last quarter's forecast and with budget, by region and cost line; pick out the big ones.", "inputs": ["Updated model", "Prior forecast", "Budget"], "outputs": ["Variance view"], "systems": ["Excel"], "effort_minutes": 120, "assumed": true, "pain_points": ["Time not given in narration - assumed", "'Big' judged by eye"], "next": ["S10"], "automation": {"category": "PY", "recommendation": "Variance table vs prior forecast and budget with flags from config (|var| >= $250k and >= 10%).", "tool": "ChatGPT skill (Python)", "future_effort_minutes": 20, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Medium", "dependencies": ["Threshold agreed with FP&A Manager"], "check": "Recalculation check; totals tie to the model", "artefact": "qrf-data-prep"}}, {"id": "S10", "name": "Flag big variances to manager", "type": "task", "lane": "FP&A Analyst", "phase": "Analyse", "description": "Email the manager the list of large variances and what is known about them.", "inputs": ["Variance view"], "outputs": ["Flag email"], "systems": ["Outlook"], "effort_minutes": 30, "assumed": true, "next": ["S11"], "automation": {"category": "AI", "recommendation": "Skill drafts the flag summary from the variance table; reasons marked [REASON NEEDED - region] where unknown.", "tool": "ChatGPT skill", "future_effort_minutes": 10, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Low", "dependencies": [], "check": "Every flagged line appears in the summary; numbers match the table", "artefact": "qrf-data-prep"}}, {"id": "S11", "name": "Review reforecast and flags", "type": "task", "lane": "FP&A Manager", "phase": "Review", "description": "Manager reviews the reforecast, the variance flags and the recon; comes back with questions.", "effort_minutes": 60, "is_control": true, "control_note": "Manager review of the reforecast before it is presented", "assumed": true, "next": ["D2"], "automation": {"category": "MAN", "recommendation": "Keep the manager review. The skill provides a one-page check summary (completeness, recon, unmapped lines, flags) to review first.", "tool": "Manual + check summary", "future_effort_minutes": 50, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Low", "dependencies": [], "check": "Review evidenced by reply email kept in the cycle folder", "artefact": "qrf-data-prep"}}, {"id": "D2", "name": "Questions from manager?", "type": "decision", "lane": "FP&A Manager", "next": [{"to": "S12", "label": "Yes"}, {"to": "S13", "label": "No"}]}, {"id": "S12", "name": "Answer questions and update model", "type": "task", "lane": "FP&A Analyst", "phase": "Review", "description": "Dig back into the data or ask regions; update the model. Usually 2 rounds of about 90 minutes each (assumed).", "effort_minutes": 180, "assumed": true, "pain_points": ["Couple of rounds", "Going back to regions for reasons"], "next": ["S11"], "automation": {"category": "AST", "recommendation": "Keep the cycle's data and outputs in a ChatGPT Project for fast drill-downs; reason column in the template answers most 'why' questions up front.", "tool": "ChatGPT Project", "future_effort_minutes": 120, "build_effort": "Low", "confidence": "Medium", "horizon": "Now", "impact": "Medium", "dependencies": ["Template reason column (S3)"], "artefact": "Cycle Project setup"}}, {"id": "S13", "name": "Build 12-slide CFO deck", "type": "task", "lane": "FP&A Analyst", "phase": "Report", "description": "Copy charts from the model into the 12-slide template and write commentary (about 1 day).", "inputs": ["Model", "Deck template", "Last quarter's deck"], "outputs": ["Draft deck"], "systems": ["PowerPoint", "Excel"], "effort_minutes": 480, "pain_points": ["Copy-pasting charts", "Commentary written from scratch"], "next": ["S14"], "automation": {"category": "PY", "recommendation": "Deck-builder skill fills the 12-slide template with native charts and tables from the variance table and drafts commentary for flagged items; analyst edits.", "tool": "ChatGPT skill (python-pptx)", "future_effort_minutes": 180, "build_effort": "Medium", "confidence": "Medium", "horizon": "Now", "impact": "High", "dependencies": ["Deck template file shared", "qrf-data-prep outputs"], "check": "Every number on a slide is in the variance table; slide count = 12", "artefact": "qrf-deck-builder"}}, {"id": "S14", "name": "Review deck", "type": "task", "lane": "FP&A Manager", "phase": "Review", "description": "Manager reads the deck before it goes out (assumed - not mentioned in narration).", "effort_minutes": 30, "is_control": true, "control_note": "Review before anything leaves FP&A", "assumed": true, "next": ["S15"], "automation": {"category": "MAN", "recommendation": "Keep. Deck builder supplies a number cross-check list.", "tool": "Manual", "future_effort_minutes": 30, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Low", "dependencies": [], "artefact": "qrf-deck-builder"}}, {"id": "S15", "name": "Send deck to CFO office", "type": "task", "lane": "FP&A Analyst", "phase": "Distribute", "effort_minutes": 15, "assumed": true, "next": ["END"], "automation": {"category": "AI", "recommendation": "Skill drafts the cover email with the three headlines.", "tool": "ChatGPT skill", "future_effort_minutes": 10, "build_effort": "Low", "confidence": "High", "horizon": "Now", "impact": "Low", "dependencies": [], "artefact": "qrf-deck-builder"}}, {"id": "END", "name": "Deck at CFO staff meeting", "type": "end", "lane": "CFO Staff"}], "future_steps": [{"id": "FSTART", "name": "WD-5: cycle starts", "type": "start", "lane": "FP&A Analyst", "next": ["F1", "F3"]}, {"id": "F1", "name": "Send standard request + template", "type": "task", "lane": "FP&A Analyst", "category": "AI", "effort_minutes": 10, "replaces": ["S2"], "artefact": "qrf-data-prep", "description": "Skill drafts the request: template, SharePoint folder, WD+5 cut-off", "next": ["F2"]}, {"id": "F2", "name": "Submit on standard template by WD+5", "type": "task", "lane": "Regional Finance Leads", "category": "STD", "replaces": ["S3"], "artefact": "Regional submission template", "description": "Regions fill the template incl. reason column; save to SharePoint", "next": ["F4"]}, {"id": "F3", "name": "Run saved Oracle reports (WD+3)", "type": "task", "lane": "FP&A Analyst", "category": "STD", "effort_minutes": 20, "replaces": ["S1"], "artefact": "Saved Oracle report spec", "description": "AP, AR, FA + GL TB with saved parameters, into the cycle folder", "next": ["F5"]}, {"id": "F4", "name": "Upload submissions; track & chase", "type": "task", "lane": "FP&A Analyst", "category": "AI", "effort_minutes": 120, "replaces": ["S4", "D1"], "artefact": "qrf-data-prep", "description": "Upload files + paste email bodies; skill lists missing/invalid regions and drafts chasers", "next": ["FD1"]}, {"id": "FD1", "name": "12/12 regions valid?", "type": "decision", "lane": "FP&A Analyst", "next": [{"to": "F5", "label": "Yes"}, {"to": "F4", "label": "No - chase"}]}, {"id": "F5", "name": "Run qrf-data-prep", "type": "task", "lane": "FP&A Analyst", "category": "PY", "effort_minutes": 80, "replaces": ["S5", "S7", "S9"], "artefact": "qrf-data-prep", "is_control": true, "description": "Normalise, map, sub-ledger-to-GL recon, variances + check summary; analyst reviews checks", "next": ["FD2"]}, {"id": "FD2", "name": "All checks pass?", "type": "decision", "lane": "FP&A Analyst", "next": [{"to": "F7", "label": "Yes"}, {"to": "F6", "label": "No"}]}, {"id": "F6", "name": "Resolve exceptions and re-run", "type": "task", "lane": "FP&A Analyst", "category": "AST", "effort_minutes": 20, "artefact": "qrf-data-prep", "description": "Map new cost lines (confirm mapping change), query recon breaks with GL accounting", "next": ["F5"]}, {"id": "F7", "name": "Paste load tab; send flag summary", "type": "task", "lane": "FP&A Analyst", "category": "AI", "effort_minutes": 30, "replaces": ["S6", "S10"], "artefact": "qrf-data-prep", "description": "One paste into the model's input tab; skill drafts the flag email", "next": ["F8"]}, {"id": "F8", "name": "Review reforecast + check summary", "type": "task", "lane": "FP&A Manager", "category": "MAN", "effort_minutes": 50, "is_control": true, "replaces": ["S11"], "artefact": "Check summary", "description": "Manager reviews checks first, then flags; reply kept as evidence", "next": ["FD3"]}, {"id": "FD3", "name": "Questions?", "type": "decision", "lane": "FP&A Manager", "next": [{"to": "F9", "label": "Yes"}, {"to": "F10", "label": "No"}]}, {"id": "F9", "name": "Answer questions in cycle Project", "type": "task", "lane": "FP&A Analyst", "category": "AST", "effort_minutes": 120, "replaces": ["S12"], "artefact": "Cycle Project", "description": "Drill down using the Project's data; reasons from template", "next": ["F8"]}, {"id": "F10", "name": "Run qrf-deck-builder; edit", "type": "task", "lane": "FP&A Analyst", "category": "PY", "effort_minutes": 180, "replaces": ["S13"], "artefact": "qrf-deck-builder", "description": "Template filled with native charts; commentary drafted for flagged lines; analyst edits", "next": ["F11"]}, {"id": "F11", "name": "Review deck", "type": "task", "lane": "FP&A Manager", "category": "MAN", "effort_minutes": 30, "is_control": true, "replaces": ["S14"], "description": "With the number cross-check list", "next": ["F12"]}, {"id": "F12", "name": "Send deck (drafted cover email)", "type": "task", "lane": "FP&A Analyst", "category": "AI", "effort_minutes": 10, "replaces": ["S15"], "artefact": "qrf-deck-builder", "next": ["FEND"]}, {"id": "FEND", "name": "Deck at CFO staff meeting (WD+10)", "type": "end", "lane": "CFO Staff"}], "assumptions": ["A1 Trigger is Oracle quarter-end soft close at WD+3; deck due to CFO office WD+12 (9 working days elapsed today). User to confirm.", "A2 Of the 1.5 days collecting, about 5.5 hours is hands-on (saving, copying, chasing) and the rest is waiting. Split of channels about 6 Excel / 3 email body / 3 SharePoint; 3-4 regions late per quarter.", "A3 Cost-line mapping is partly in a mapping tab and partly from memory; regions occasionally rename lines.", "A4 GL side of the recon is an Oracle GL trial balance (download not mentioned in the narration). Recon is done right after download, before loading the model. Break in about 1 quarter in 4.", "A5 'Big' variance = |variance| >= $250k AND >= 10% vs prior forecast or budget, at region x cost line. Analyst writes explanations from regional emails.", "A6 Manager reviews the reforecast and flags (about 60 min); two question rounds of about 90 min analyst time each; manager also reads the deck before it goes out (about 30 min) - deck review not mentioned in narration.", "A7 Variance calculation (120 min), flag email (30 min), Oracle download (45 min), request email (30 min) and sending (15 min) were not timed in the narration.", "A8 Regional leads' own preparation time is excluded from headline hours (it is their time, not the process owner's).", "A9 Sub-ledger data is used for actuals-to-date and working-capital / capex lines in the model.", "A10 Tool catalog defaults: ChatGPT skills, Projects, data analysis, Excel and PowerPoint available; SharePoint/Outlook connectors, Power Automate and Oracle scheduling unknown."], "open_questions": ["Is the sub-ledger-to-GL recon a documented/SOX control, and who owns it (FP&A or accounting)?", "Will the regional leads accept a standard template and a WD+5 cut-off? Who sponsors this?", "Can Oracle reports be scheduled to SharePoint (IT)?", "Can the 20-tab model be restructured to take one load tab?", "Who owns the cost-line mapping going forward?", "Is the deck classified as market-sensitive (forecast data) - who may access the skill and Project?"]}</script>
+<script>
+"use strict";
+// ------------------------------------------------------------------ constants
+const CATS = {
+  ELIM: ["Eliminate", "#e5e7eb", "#6b7280"],
+  STD:  ["Standardise / fix upstream", "#fef3c7", "#d97706"],
+  AI:   ["Automate with AI", "#ede9fe", "#7c3aed"],
+  PY:   ["Automate with script", "#dbeafe", "#2563eb"],
+  SYS:  ["System / integration", "#cffafe", "#0891b2"],
+  AST:  ["AI-assisted human", "#dcfce7", "#16a34a"],
+  MAN:  ["Keep manual", "#fee2e2", "#dc2626"],
+};
+const NEUTRAL = ["Not yet assessed", "#ffffff", "#475569"];
+const BOX_W = 150, BOX_H = 76, COL_W = 192, SLOT_H = 104, LANE_PAD = 16, LABEL_W = 122, M = 8, TOP = 8;
+const SVGNS = "http://www.w3.org/2000/svg";
+const SEP = "\u0000";
+
+// ------------------------------------------------------------------ state
+let model = null, view = "current", selected = null, tab = "step";
+let review = { reviewer: "", general_comments: "", changelog: [] };
+let loadedFrom = null, savedCount = 0, zoom = 1, lastLayoutW = 1000;
+
+function slug(t) { return (t || "process").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "process"; }
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) if (k !== null && k !== undefined) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+function sv(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== undefined && v !== null) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function wrap(text, width, maxLines) {
+  const words = String(text || "").split(/\s+/).filter(Boolean); const lines = []; let cur = "";
+  for (const w of words) { if ((cur + " " + w).trim().length > width && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim(); }
+  if (cur) lines.push(cur);
+  if (maxLines && lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].slice(0, width - 1) + "…"; }
+  return lines;
+}
+
+// ------------------------------------------------------------------ model helpers
+function steps() { return view === "current" ? model.steps : (model.future_steps || []); }
+function byId(id) { return steps().find(s => s.id === id); }
+function edgesOf(s) { return (s.next || []).map(n => typeof n === "string" ? { to: n, label: "" } : { to: n.to, label: n.label || "" }); }
+function setEdges(s, edges) { s.next = edges.map(e => e.label ? { to: e.to, label: e.label } : e.to); }
+function catOf(s) { return view === "current" ? (s.automation || {}).category : s.category; }
+function isTask(s) { return !["start", "end", "decision"].includes(s.type || "task"); }
+function lanes() {
+  const ls = (model.lanes || []).slice();
+  for (const s of steps()) { if (!s.lane) s.lane = "Unassigned"; if (!ls.includes(s.lane)) ls.push(s.lane); }
+  return ls.filter(l => steps().some(s => s.lane === l));
+}
+function allLanes() {
+  const ls = (model.lanes || []).slice();
+  for (const s of model.steps.concat(model.future_steps || [])) if (s.lane && !ls.includes(s.lane)) ls.push(s.lane);
+  return ls;
+}
+function normalise(m) {
+  m.process = m.process || {}; m.steps = m.steps || []; m.lanes = m.lanes || [];
+  const asObj = x => typeof x === "string" ? { text: x, status: "Open", response: "" } : Object.assign({ status: "Open", response: "" }, x);
+  m.assumptions = (m.assumptions || []).map(asObj);
+  m.open_questions = (m.open_questions || []).map(asObj);
+  return m;
+}
+function getPath(obj, path) { return path.split(".").reduce((o, k) => (o || {})[k], obj); }
+function setPath(obj, path, val) {
+  const ks = path.split("."); let o = obj;
+  for (const k of ks.slice(0, -1)) { if (!o[k] || typeof o[k] !== "object") o[k] = {}; o = o[k]; }
+  const last = ks[ks.length - 1];
+  if (val === undefined || val === "" || (Array.isArray(val) && !val.length)) delete o[last]; else o[last] = val;
+  if (ks.length > 1 && !Object.keys(o).length) delete obj[ks[0]];
+}
+function log(stepId, field, from, to) {
+  const f = JSON.stringify(from === undefined ? null : from), t = JSON.stringify(to === undefined ? null : to);
+  if (f === t) return;
+  const last = review.changelog[review.changelog.length - 1];
+  if (last && last.step === stepId && last.field === field && last.view === view) { last.to = to === undefined ? null : to; last.at = new Date().toISOString(); }
+  else review.changelog.push({ at: new Date().toISOString(), view, step: stepId, field, from: from === undefined ? null : from, to: to === undefined ? null : to });
+  saveDraft();
+}
+
+// ------------------------------------------------------------------ metrics (same definitions as the Python scripts)
+function computeMetrics() {
+  const cur = model.steps.filter(isTask), fut = (model.future_steps || []).filter(isTask);
+  const sum = (a, f) => a.reduce((t, s) => t + (Number(f(s)) || 0), 0);
+  const handoffs = arr => { const ids = Object.fromEntries(arr.map(s => [s.id, s])); let n = 0;
+    for (const s of arr) { const ch = edgesOf(s).filter(e => ids[e.to] && ids[e.to].lane !== s.lane).length; n += (s.type === "decision") ? (ch ? 1 : 0) : ch; } return n; };
+  const runs = Number(model.process.runs_per_year) || 0;
+  const curMin = sum(cur, s => s.effort_minutes);
+  const assessed = cur.some(s => (s.automation || {}).category);
+  const futStep = sum(cur, s => (s.automation || {}).future_effort_minutes ?? s.effort_minutes);
+  const futDesign = fut.length ? sum(fut, s => s.effort_minutes) : null;
+  const assumedN = model.steps.concat(model.future_steps || []).filter(s => s.assumed).length;
+  const openA = model.assumptions.concat(model.open_questions).filter(a => a.status === "Open").length;
+  return { curMin, runs, assessed, futStep, futDesign, handoffsCur: handoffs(model.steps), handoffsFut: fut.length ? handoffs(model.future_steps) : null, assumedN, openA, nCur: cur.length, nFut: fut.length };
+}
+function renderMetrics() {
+  const m = computeMetrics(), box = document.getElementById("metrics"); box.replaceChildren();
+  const h = x => (Math.round(x / 6) / 10).toString();
+  const chip = (t, cls) => box.append(el("span", { class: "chip " + (cls || ""), text: t }));
+  if (view === "current") {
+    chip(`${m.nCur} steps`); chip(`${h(m.curMin)} hrs/run`); if (m.runs) chip(`${h(m.curMin * m.runs)} hrs/yr`);
+    chip(`${m.handoffsCur} handoffs`);
+    if (m.assessed) chip(`after changes: ${h(m.futStep)} hrs/run`);
+  } else if (m.futDesign !== null) {
+    chip(`${m.nFut} steps`); chip(`${h(m.futDesign)} hrs/run`); if (m.runs) chip(`${h(m.futDesign * m.runs)} hrs/yr`);
+    if (m.curMin) chip(`saving ${Math.round(100 * (1 - m.futDesign / m.curMin))}%`);
+    chip(`${m.handoffsFut} handoffs`);
+  }
+  if (m.assumedN) chip(`${m.assumedN} assumed step(s)`, "warn");
+  if (m.openA) chip(`${m.openA} open assumption/question(s)`, "warn");
+  const unsaved = review.changelog.length - savedCount;
+  if (unsaved > 0) chip(`${unsaved} unsaved edit(s)`, "warn");
+  else if (review.changelog.length) chip(`${review.changelog.length} edit(s) saved`);
+}
+
+// ------------------------------------------------------------------ layout (port of scripts/process_map.py)
+function computeLayout(st, ls) {
+  const ids = st.map(s => s.id), B = Object.fromEntries(st.map(s => [s.id, s]));
+  const out = {}; ids.forEach(i => out[i] = edgesOf(B[i]).filter(e => B[e.to]));
+  const incoming = {}; ids.forEach(i => incoming[i] = 0); ids.forEach(i => out[i].forEach(e => incoming[e.to]++));
+  let starts = ids.filter(i => B[i].type === "start"); if (!starts.length) starts = ids.filter(i => !incoming[i]); if (!starts.length && ids.length) starts = [ids[0]];
+  const color = {}; ids.forEach(i => color[i] = 0); const back = new Set();
+  for (const root of starts.concat(ids.filter(i => !starts.includes(i)))) {
+    if (color[root]) continue; const stack = [[root, 0]]; color[root] = 1;
+    while (stack.length) {
+      const top = stack[stack.length - 1], es = out[top[0]];
+      if (top[1] >= es.length) { color[top[0]] = 2; stack.pop(); continue; }
+      const t = es[top[1]++].to;
+      if (color[t] === 1) back.add(top[0] + SEP + t); else if (color[t] === 0) { color[t] = 1; stack.push([t, 0]); }
+    }
+  }
+  const isBack = (a, b) => back.has(a + SEP + b);
+  const fwd = {}; ids.forEach(i => fwd[i] = out[i].filter(e => !isBack(i, e.to)).map(e => e.to));
+  const indeg = {}; ids.forEach(i => indeg[i] = 0); ids.forEach(i => fwd[i].forEach(t => indeg[t]++));
+  const rank = {}; ids.forEach(i => rank[i] = 0); const q = ids.filter(i => !indeg[i]);
+  while (q.length) { const n = q.shift(); for (const t of fwd[n]) { rank[t] = Math.max(rank[t], rank[n] + 1); if (--indeg[t] === 0) q.push(t); } }
+  ids.forEach(i => { if (!incoming[i] && B[i].type !== "start" && fwd[i].length) rank[i] = Math.max(rank[i], Math.min(...fwd[i].map(t => rank[t])) - 1); });
+  const preds = {}; ids.forEach(i => preds[i] = []); ids.forEach(i => fwd[i].forEach(t => preds[t].push(i)));
+  const rework = new Set();
+  ids.forEach(i => { if (!fwd[i].length && out[i].some(e => isBack(i, e.to)) && preds[i].length === 1) { rank[i] = rank[preds[i][0]]; rework.add(i); } });
+  const cell = new Map();
+  ids.slice().sort((a, b) => (rework.has(a) - rework.has(b)) || ids.indexOf(a) - ids.indexOf(b)).forEach(i => {
+    const k = B[i].lane + SEP + rank[i]; if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); });
+  const slots = {}; ls.forEach(l => slots[l] = 1);
+  for (const [k, mem] of cell) { const l = k.split(SEP)[0]; slots[l] = Math.max(slots[l] || 1, mem.length); }
+  const laneTop = {}; let y = TOP;
+  for (const l of ls) { laneTop[l] = y; y += slots[l] * SLOT_H + 2 * LANE_PAD; }
+  const pos = {};
+  for (const [k, mem] of cell) {
+    const [l, r] = k.split(SEP), block = slots[l] * SLOT_H, start = laneTop[l] + LANE_PAD + (block - mem.length * SLOT_H) / 2;
+    mem.forEach((i, n) => pos[i] = { x: M + LABEL_W + 14 + Number(r) * COL_W + BOX_W / 2, y: start + n * SLOT_H + SLOT_H / 2 });
+  }
+  const ncols = Math.max(0, ...Object.values(rank)) + 1;
+  return { pos, rank, isBack, out, laneTop, laneH: Object.fromEntries(ls.map(l => [l, slots[l] * SLOT_H + 2 * LANE_PAD])), height: y + 8, width: M * 2 + LABEL_W + 14 + ncols * COL_W };
+}
+function clip(c, toward, s) {
+  const dx = toward.x - c.x, dy = toward.y - c.y; if (!dx && !dy) return c;
+  const t = s.type || "task", w = BOX_W / 2 + 3, h = (t === "decision" ? BOX_H * 0.55 : t === "start" || t === "end" ? BOX_H * 0.38 : BOX_H / 2) + 3;
+  let k;
+  if (t === "decision") k = 1 / (Math.abs(dx) / w + Math.abs(dy) / h);
+  else if (t === "start" || t === "end") k = 1 / Math.sqrt((dx / w) ** 2 + (dy / h) ** 2);
+  else k = Math.min(dx ? w / Math.abs(dx) : Infinity, dy ? h / Math.abs(dy) : Infinity);
+  return { x: c.x + dx * k, y: c.y + dy * k };
+}
+
+// ------------------------------------------------------------------ diagram
+function renderDiagram() {
+  const svg = document.getElementById("diagram"); svg.replaceChildren();
+  const st = steps();
+  if (!st.length) { svg.setAttribute("width", 600); svg.setAttribute("height", 80);
+    svg.append(sv("text", { x: 20, y: 40, fill: "var(--muted)", "font-size": 14 }, view === "future" ? "No future state yet - the consultant adds it in Stage 4." : "No steps yet.")); return; }
+  const ls = lanes(), L = computeLayout(st, ls);
+  lastLayoutW = L.width;
+  svg.setAttribute("width", Math.round(L.width * zoom)); svg.setAttribute("height", Math.round(L.height * zoom)); svg.setAttribute("viewBox", `0 0 ${L.width} ${L.height}`);
+  const defs = sv("defs");
+  for (const [id, col] of [["arr", "var(--edge)"], ["arrb", "var(--edge-back)"]]) {
+    const mk = sv("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    mk.append(sv("path", { d: "M0,0 L10,5 L0,10 z", fill: col })); defs.append(mk);
+  }
+  svg.append(defs);
+  ls.forEach((l, k) => {
+    const y = L.laneTop[l], h = L.laneH[l];
+    svg.append(sv("rect", { x: M, y, width: L.width - 2 * M, height: h, fill: k % 2 ? "var(--lane-b)" : "var(--lane-a)", stroke: "var(--line)" }));
+    svg.append(sv("rect", { x: M, y, width: LABEL_W, height: h, fill: "var(--lane-h)", stroke: "var(--line)" }));
+    const lines = wrap(l, 14, 3), t = sv("text", { x: M + LABEL_W / 2, y: y + h / 2 - (lines.length - 1) * 8, "text-anchor": "middle", "font-size": 12.5, "font-weight": 700, fill: "var(--ink)" });
+    lines.forEach((ln, i) => t.append(sv("tspan", { x: M + LABEL_W / 2, dy: i ? 16 : 4 }, ln))); svg.append(t);
+  });
+  const B = Object.fromEntries(st.map(s => [s.id, s]));
+  const edgeLayer = sv("g"), nodeLayer = sv("g"), labelLayer = sv("g");
+  for (const s of st) for (const e of L.out[s.id]) {
+    const a = L.pos[s.id], b = L.pos[e.to], back = L.isBack(s.id, e.to), span = L.rank[e.to] - L.rank[s.id];
+    const k = back ? 0.35 : span > 1 ? 0.18 : 0, dx = b.x - a.x, dy = b.y - a.y;
+    const c = { x: (a.x + b.x) / 2 + k * dy, y: (a.y + b.y) / 2 - k * dx };
+    const p0 = clip(a, k ? c : b, s), p2 = clip(b, k ? c : a, B[e.to]);
+    edgeLayer.append(sv("path", { d: `M${p0.x},${p0.y} Q${c.x},${c.y} ${p2.x},${p2.y}`, fill: "none", stroke: back ? "var(--edge-back)" : "var(--edge)", "stroke-width": 1.4, "stroke-dasharray": back ? "5 4" : null, "marker-end": `url(#${back ? "arrb" : "arr"})` }));
+    if (e.label) {
+      const mx = 0.25 * p0.x + 0.5 * c.x + 0.25 * p2.x, my = 0.25 * p0.y + 0.5 * c.y + 0.25 * p2.y, w = e.label.length * 6.2 + 10;
+      labelLayer.append(sv("rect", { x: mx - w / 2, y: my - 9, width: w, height: 17, rx: 4, fill: "var(--panel)", stroke: "var(--line)" }));
+      labelLayer.append(sv("text", { x: mx, y: my + 4, "text-anchor": "middle", "font-size": 11, fill: "var(--ink)" }, e.label));
+    }
+  }
+  for (const s of st) {
+    const p = L.pos[s.id], c = catOf(s), [, fill, stroke] = CATS[c] || NEUTRAL, t = s.type || "task", g = sv("g", { class: "node" });
+    g.addEventListener("click", ev => { ev.stopPropagation(); select(s.id); });
+    const sel = s.id === selected, sw = sel ? 3.2 : s.assumed ? 2.2 : 1.6, dash = s.assumed ? "3 3" : (c === "ELIM" || t === "wait") ? "6 4" : null;
+    const strokeCol = sel ? "var(--accent)" : (c ? stroke : (t === "decision" ? "#b45309" : "#475569"));
+    let shape;
+    if (t === "decision") shape = sv("polygon", { points: `${p.x},${p.y - BOX_H * 0.55} ${p.x + BOX_W * 0.48},${p.y} ${p.x},${p.y + BOX_H * 0.55} ${p.x - BOX_W * 0.48},${p.y}`, fill: c ? fill : "#fffbeb", stroke: strokeCol, "stroke-width": sw, "stroke-dasharray": dash });
+    else if (t === "start" || t === "end") shape = sv("ellipse", { cx: p.x, cy: p.y, rx: BOX_W / 2, ry: BOX_H * 0.38, fill: "#0f172a", stroke: sel ? "var(--accent)" : "#0f172a", "stroke-width": sel ? 3.2 : 1 });
+    else shape = sv("rect", { x: p.x - BOX_W / 2, y: p.y - BOX_H / 2, width: BOX_W, height: BOX_H, rx: 8, fill, stroke: strokeCol, "stroke-width": sw, "stroke-dasharray": dash });
+    shape.append(sv("title", {}, `${s.id} ${s.name || ""}${s.description ? "\n" + s.description : ""}`));
+    g.append(shape);
+    const ink = (t === "start" || t === "end") ? "#ffffff" : "#0f172a";
+    const lines = wrap(s.name || "(unnamed)", t === "decision" ? 17 : 21, t === "task" || t === "wait" ? 3 : 2);
+    const tx = sv("text", { x: p.x, y: p.y - (lines.length - 1) * 7 + (t === "task" || t === "wait" ? 1 : 4), "text-anchor": "middle", "font-size": 11.5, fill: ink });
+    lines.forEach((ln, i) => tx.append(sv("tspan", { x: p.x, dy: i ? 14 : 0 }, ln))); g.append(tx);
+    if (t === "task" || t === "wait") {
+      g.append(sv("text", { x: p.x - BOX_W / 2 + 6, y: p.y - BOX_H / 2 + 13, "font-size": 10, "font-weight": 700, fill: c ? stroke : "#475569" }, s.id));
+      if (c) g.append(sv("text", { x: p.x + BOX_W / 2 - 6, y: p.y - BOX_H / 2 + 13, "font-size": 10, "font-weight": 700, fill: stroke, "text-anchor": "end" }, c));
+      const bits = []; if (s.day) bits.push(s.day);
+      const fut = view === "current" ? (s.automation || {}).future_effort_minutes : undefined;
+      if (s.effort_minutes !== undefined && s.effort_minutes !== null) bits.push(fut !== undefined ? `${s.effort_minutes}→${fut} min` : `${s.effort_minutes} min`);
+      if (s.wait_hours) bits.push(`wait ${s.wait_hours}h`);
+      if (bits.length) g.append(sv("text", { x: p.x, y: p.y + BOX_H / 2 - 7, "text-anchor": "middle", "font-size": 10, fill: "#475569" }, bits.join(" · ")));
+      if (s.is_control) g.append(sv("text", { x: p.x + BOX_W / 2 - 4, y: p.y + BOX_H / 2 - 5, "text-anchor": "end", "font-size": 13, fill: "#b91c1c" }, "◆"));
+    }
+    if (s.evidence_status && (t === "task" || t === "wait")) {
+      const mark = { confirmed: ["✓", "#15803d"], contradicted: ["✗", "#b91c1c"], discovered: ["＋", "#7c3aed"], not_evidenced: ["?", "#64748b"] }[s.evidence_status];
+      if (mark) g.append(sv("text", { x: p.x - BOX_W / 2 + 18, y: p.y + BOX_H / 2 - 6, "font-size": 12, "font-weight": 700, fill: mark[1] }, mark[0]));
+    }
+    if (s.review_comment) {
+      g.append(sv("circle", { cx: p.x - BOX_W / 2 + 2, cy: p.y + BOX_H / 2 - 2, r: 8, fill: "var(--accent)" }));
+      g.append(sv("text", { x: p.x - BOX_W / 2 + 2, y: p.y + BOX_H / 2 + 2, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#fff" }, "!"));
+    }
+    if (s.assumed) {
+      const ty = p.y - (t === "decision" ? BOX_H * 0.55 : BOX_H / 2) - 4;
+      g.append(sv("rect", { x: p.x - 32, y: ty - 10, width: 64, height: 14, rx: 3, fill: "#fffbeb", stroke: "#f59e0b" }));
+      g.append(sv("text", { x: p.x, y: ty + 1, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#b45309" }, "ASSUMED"));
+    }
+    nodeLayer.append(g);
+  }
+  svg.append(edgeLayer, nodeLayer, labelLayer);
+}
+
+// ------------------------------------------------------------------ steps table (the "side notes")
+function renderTable() {
+  const wrapEl = document.getElementById("tableWrap"); wrapEl.replaceChildren();
+  const st = steps().filter(s => !["start", "end"].includes(s.type)); if (!st.length) return;
+  const cur = view === "current";
+  const cols = cur ? ["ID", "Step", "Owner", "Time", "Category", "Recommendation", "Tool", "After", "When", "Notes"]
+                   : ["ID", "Step", "Owner", "Category", "What happens", "Replaces", "Skill / tool", "Min", "Notes"];
+  const tbl = el("table", { class: "steps" }), thead = el("tr");
+  cols.forEach(c => thead.append(el("th", { text: c }))); tbl.append(el("thead", {}, thead));
+  const tb = el("tbody");
+  for (const s of st) {
+    const a = s.automation || {}, c = catOf(s), tr = el("tr", { class: s.id === selected ? "sel" : "", onclick: () => select(s.id) });
+    const tag = c ? el("span", { class: "tag", text: c, style: `background:${CATS[c] ? CATS[c][1] : "#fff"};border-color:${CATS[c] ? CATS[c][2] : "#999"};color:#0f172a` }) : "";
+    const notes = [s.assumed ? "ASSUMED" : "", s.is_control ? "Control" : "", s.evidence_status ? "Evidence: " + s.evidence_status.replace("_", " ") : "", s.review_comment ? "Comment: " + s.review_comment : ""].filter(Boolean).join(" · ");
+    const cells = cur
+      ? [s.id, s.name, s.lane, s.effort_minutes ?? "", tag, a.recommendation || "", a.tool || "", a.future_effort_minutes ?? "", a.horizon || "", notes]
+      : [s.id, s.name, s.lane, tag, s.description || "", (s.replaces || []).join(", "), s.artefact || "", s.effort_minutes ?? "", notes];
+    cells.forEach(v => tr.append(el("td", {}, v === "" ? "" : v))); tb.append(tr);
+  }
+  tbl.append(tb); wrapEl.append(el("h3", { text: "Step notes" }), tbl);
+}
+
+// ------------------------------------------------------------------ side panel
+function field(label, input, cls) { return el("div", { class: "field " + (cls || "") }, el("label", { text: label }), input); }
+function bind(s, path, kind, opts) {
+  const val = getPath(s, path);
+  let input;
+  const commit = raw => {
+    let v = raw;
+    if (kind === "number") v = raw === "" ? undefined : Number(raw);
+    if (kind === "list") v = raw.split("\n").map(x => x.trim()).filter(Boolean);
+    if (kind === "check") v = raw ? true : undefined;
+    const before = clone(getPath(s, path) ?? null);
+    setPath(s, path, v); log(s.id || "(process)", path, before, getPath(s, path)); refresh(false);
+  };
+  if (kind === "select") {
+    input = el("select", { onchange: e => commit(e.target.value) });
+    for (const o of opts) input.append(el("option", { value: o, text: o || "—", selected: (val || "") === o }));
+  } else if (kind === "check") {
+    input = el("input", { type: "checkbox", checked: !!val, onchange: e => commit(e.target.checked) });
+  } else if (kind === "textarea" || kind === "list") {
+    input = el("textarea", { onchange: e => commit(e.target.value) }); input.value = kind === "list" ? (val || []).join("\n") : (val || "");
+  } else {
+    input = el("input", { type: kind === "number" ? "number" : "text", min: kind === "number" ? "0" : null, step: "any", onchange: e => commit(e.target.value) });
+    input.value = val ?? "";
+  }
+  return input;
+}
+function checkField(s, path, label) { return el("div", { class: "field check" }, el("label", {}, bind(s, path, "check"), label)); }
+
+function renderStepPane(pane) {
+  const s = selected && byId(selected);
+  if (!s) { pane.append(el("p", { class: "hint", text: "Click a step on the flowchart (or a row in the table) to inspect and edit it. Use the Process tab for process-level details and lanes." })); return; }
+  pane.append(el("h3", { text: `${s.id} · ${view === "current" ? "current state" : "future state"}` }));
+  pane.append(field("Comment for the AI consultant", bind(s, "review_comment", "textarea"), "comment"));
+  pane.append(el("p", { class: "hint", text: "Tell the consultant what's wrong or missing here - it will read this and fix the model." }));
+  pane.append(field("Step name (≤ 8 words)", bind(s, "name", "text")));
+  const laneSel = el("select", { onchange: e => { const before = s.lane; if (e.target.value === "__new__") { newLane.style.display = "block"; newLane.focus(); return; } s.lane = e.target.value; log(s.id, "lane", before, s.lane); refresh(false); } });
+  for (const l of allLanes()) laneSel.append(el("option", { value: l, text: l, selected: s.lane === l }));
+  laneSel.append(el("option", { value: "__new__", text: "+ New lane / owner…" }));
+  const newLane = el("input", { type: "text", placeholder: "New lane name, then Enter", style: "display:none;margin-top:4px",
+    onchange: e => { const v = e.target.value.trim(); if (!v) return; const before = s.lane; if (!model.lanes.includes(v)) model.lanes.push(v); s.lane = v; log(s.id, "lane", before, v); refresh(false); } });
+  pane.append(el("div", { class: "row2" }, field("Type", bind(s, "type", "select", ["task", "decision", "wait", "start", "end"])), field("Owner / lane", el("div", {}, laneSel, newLane))));
+  pane.append(el("div", { class: "row3" }, field("Minutes / run", bind(s, "effort_minutes", "number")), field("Wait (hrs)", bind(s, "wait_hours", "number")), field("When (e.g. WD+3)", bind(s, "day", "text"))));
+  pane.append(field("What it involves", bind(s, "description", "textarea")));
+  pane.append(el("div", { class: "row2" }, field("Inputs (one per line)", bind(s, "inputs", "list")), field("Outputs (one per line)", bind(s, "outputs", "list"))));
+  pane.append(el("div", { class: "row2" }, field("Systems / tools used", bind(s, "systems", "list")), field("Data movements (#)", bind(s, "data_movements", "number"))));
+  pane.append(field("Pain points (one per line)", bind(s, "pain_points", "list")));
+  pane.append(el("div", { class: "row2" }, checkField(s, "is_control", "Control point"), checkField(s, "assumed", "Assumed (not confirmed)")));
+  if (s.is_control) pane.append(field("Control note", bind(s, "control_note", "text")));
+  if ((s.evidence || []).length || s.evidence_status) {
+    pane.append(el("h3", { text: "Evidence from your files" }));
+    if (s.evidence_status) pane.append(el("p", { class: s.evidence_status === "contradicted" ? "check-err" : s.evidence_status === "confirmed" ? "check-ok" : "check-warn", text: "Status: " + s.evidence_status }));
+    const ul = el("ul", { class: "plain" });
+    for (const e of s.evidence || []) ul.append(el("li", { class: e.status === "contradicts" ? "check-err" : "" }, el("strong", { text: (e.file || "") + ": " }), e.finding || ""));
+    pane.append(ul);
+    pane.append(el("p", { class: "hint", text: "If the evidence is wrong or out of date, say so in the comment box above." }));
+  }
+
+  if (view === "current") {
+    pane.append(el("h3", { text: "Recommendation" }));
+    pane.append(el("div", { class: "row2" }, field("Category", bind(s, "automation.category", "select", ["", ...Object.keys(CATS)])), field("Minutes after", bind(s, "automation.future_effort_minutes", "number"))));
+    pane.append(field("Recommendation", bind(s, "automation.recommendation", "textarea")));
+    pane.append(field("Tool", bind(s, "automation.tool", "text")));
+    pane.append(el("div", { class: "row3" }, field("When", bind(s, "automation.horizon", "select", ["", "Now", "Next", "Later"])), field("Impact", bind(s, "automation.impact", "select", ["", "High", "Medium", "Low"])), field("Build effort", bind(s, "automation.build_effort", "select", ["", "Low", "Medium", "High"]))));
+    pane.append(el("div", { class: "row2" }, field("Confidence", bind(s, "automation.confidence", "select", ["", "High", "Medium", "Low"])), field("Skill / artefact", bind(s, "automation.artefact", "text"))));
+    pane.append(field("Validation check", bind(s, "automation.check", "text")));
+    pane.append(field("Dependencies (one per line)", bind(s, "automation.dependencies", "list")));
+    pane.append(field("Enables (benefit elsewhere)", bind(s, "automation.enables", "text")));
+  } else {
+    pane.append(el("h3", { text: "Future-state design" }));
+    pane.append(el("div", { class: "row2" }, field("Category", bind(s, "category", "select", ["", ...Object.keys(CATS)])), field("Skill / artefact", bind(s, "artefact", "text"))));
+    pane.append(field("Replaces current steps (one per line)", bind(s, "replaces", "list")));
+  }
+
+  pane.append(el("h3", { text: "Goes next to" }));
+  const others = steps().filter(x => x.id !== s.id).map(x => x.id);
+  edgesOf(s).forEach((e, i) => {
+    const sel = el("select", { onchange: ev => { const before = edgesOf(s); const es = edgesOf(s); es[i].to = ev.target.value; setEdges(s, es); log(s.id, "next", before, edgesOf(s)); refresh(false); } });
+    for (const o of others) sel.append(el("option", { value: o, text: `${o} ${(byId(o) || {}).name || ""}`.slice(0, 40), selected: e.to === o }));
+    const lbl = el("input", { type: "text", placeholder: "label", value: e.label, onchange: ev => { const before = edgesOf(s); const es = edgesOf(s); es[i].label = ev.target.value.trim(); setEdges(s, es); log(s.id, "next", before, edgesOf(s)); refresh(false); } });
+    const rm = el("button", { class: "danger", title: "Remove connection", text: "×", onclick: () => { const before = edgesOf(s); const es = edgesOf(s); es.splice(i, 1); setEdges(s, es); log(s.id, "next", before, edgesOf(s)); refresh(false); } });
+    pane.append(el("div", { class: "conn" }, sel, lbl, rm));
+  });
+  if (others.length) pane.append(el("button", { text: "+ Add connection", onclick: () => { const before = edgesOf(s); const es = edgesOf(s); es.push({ to: others[0], label: "" }); setEdges(s, es); log(s.id, "next", before, edgesOf(s)); refresh(false); } }));
+  pane.append(el("h3", { text: "Danger zone" }));
+  pane.append(el("button", { class: "danger", text: `Delete ${s.id}`, onclick: () => deleteStep(s.id) }));
+}
+
+function renderProcessPane(pane) {
+  const p = model.process;
+  pane.append(el("h3", { text: "Process" }));
+  const pf = (label, key, kind) => { const inp = bind(p, key, kind); return field(label, inp); };
+  pane.append(pf("Process name", "name", "text"));
+  pane.append(el("div", { class: "row2" }, pf("Owner", "owner", "text"), pf("Team", "team", "text")));
+  pane.append(pf("Trigger", "trigger", "text"));
+  pane.append(el("div", { class: "row3" }, pf("Frequency", "frequency", "text"), pf("Runs / year", "runs_per_year", "number"), pf("Deadline", "deadline", "text")));
+  pane.append(el("div", { class: "row2" }, pf("Working days today", "elapsed_days_current", "number"), pf("Working days future", "elapsed_days_future", "number")));
+  pane.append(pf("Final output", "final_output", "text"));
+  pane.append(pf("Purpose", "purpose", "textarea"));
+  if ((model.files || []).length) {
+    pane.append(el("h3", { text: "Your files (used as evidence)" }));
+    for (const f of model.files) {
+      const box = el("div", { class: "item" }, el("strong", { text: f.name || "file" }), ` · ${f.role || "file"}` + ((f.step_ids || []).length ? ` · steps ${f.step_ids.join(", ")}` : ""));
+      if (f.summary) box.append(el("div", { class: "hint", text: f.summary }));
+      pane.append(box);
+    }
+  }
+  pane.append(el("h3", { text: "Lanes (people / teams / systems)" }));
+  pane.append(el("p", { class: "hint", text: "Rename a lane and every step in it moves with it." }));
+  for (const l of allLanes()) {
+    pane.append(el("div", { class: "field" }, el("input", { type: "text", value: l, onchange: e => {
+      const v = e.target.value.trim(); if (!v || v === l) return;
+      model.lanes = allLanes().map(x => x === l ? v : x);
+      for (const s of model.steps.concat(model.future_steps || [])) if (s.lane === l) s.lane = v;
+      log("(lanes)", "rename", l, v); refresh(false); } })));
+  }
+}
+
+function renderAssumptionsPane(pane) {
+  pane.append(el("p", { class: "hint", text: "Confirm or correct each assumption. Your answers go back to the consultant." }));
+  const list = (key, title) => {
+    pane.append(el("h3", { text: title }));
+    model[key].forEach((a, i) => {
+      const box = el("div", { class: "item status-" + a.status });
+      const txt = el("textarea", { onchange: e => { const b = a.text; a.text = e.target.value; log(`(${key}[${i}])`, "text", b, a.text); refresh(false); } }); txt.value = a.text;
+      const st = el("select", { onchange: e => { const b = a.status; a.status = e.target.value; log(`(${key}[${i}])`, "status", b, a.status); refresh(false); } });
+      for (const o of ["Open", "Confirmed", "Corrected", "Rejected"]) st.append(el("option", { value: o, text: o, selected: a.status === o }));
+      const resp = el("input", { type: "text", placeholder: "Your answer / correction", value: a.response || "", onchange: e => { const b = a.response; a.response = e.target.value; log(`(${key}[${i}])`, "response", b, a.response); refresh(false); } });
+      box.append(el("div", { class: "field" }, txt), el("div", { class: "meta" }, st, resp)); pane.append(box);
+    });
+    pane.append(el("button", { text: "+ Add", onclick: () => { model[key].push({ text: "", status: "Open", response: "" }); log(`(${key})`, "add", null, ""); refresh(false); } }));
+  };
+  list("assumptions", "Assumptions"); list("open_questions", "Open questions");
+  const assumedSteps = model.steps.concat(model.future_steps || []).filter(s => s.assumed);
+  if (assumedSteps.length) {
+    pane.append(el("h3", { text: "Steps marked as assumed" }));
+    pane.append(el("p", { class: "hint", text: "Open each step and untick 'Assumed' once it's right (edit it first if needed)." }));
+    const ul = el("ul", { class: "plain" }); assumedSteps.forEach(s => ul.append(el("li", {}, el("a", { href: "#", text: `${s.id} ${s.name}`, onclick: ev => { ev.preventDefault(); if (!byId(s.id)) setView(view === "current" ? "future" : "current"); select(s.id); } })))); pane.append(ul);
+  }
+}
+
+function validate() {
+  const out = [];
+  for (const [vname, arr] of [["current", model.steps], ["future", model.future_steps || []]]) {
+    const ids = arr.map(s => s.id), seen = new Set();
+    for (const s of arr) {
+      if (seen.has(s.id)) out.push(["err", `${vname}: duplicate id ${s.id}`]); seen.add(s.id);
+      if (!s.name) out.push(["err", `${vname}: ${s.id} has no name`]);
+      for (const e of edgesOf(s)) if (!ids.includes(e.to)) out.push(["err", `${vname}: ${s.id} points to missing step ${e.to}`]);
+      if (isTask(s) && (s.effort_minutes === undefined || s.effort_minutes === null)) out.push(["warn", `${vname}: ${s.id} has no time estimate`]);
+      if ((s.name || "").split(/\s+/).length > 8) out.push(["warn", `${vname}: ${s.id} name is longer than 8 words`]);
+      if (s.type !== "end" && !edgesOf(s).length) out.push(["warn", `${vname}: ${s.id} doesn't lead anywhere`]);
+      if (vname === "current" && isTask(s) && model.steps.some(x => (x.automation || {}).category) && !(s.automation || {}).category) out.push(["warn", `current: ${s.id} has no recommendation category`]);
+      const a = s.automation || {};
+      if (a.future_effort_minutes > s.effort_minutes) out.push(["warn", `current: ${s.id} takes longer after the change (${s.effort_minutes}→${a.future_effort_minutes})`]);
+      if (vname === "current" && s.is_control && ["ELIM"].includes(a.category)) out.push(["err", `current: ${s.id} is a control point marked for elimination - needs control-owner approval`]);
+    }
+    if (arr.length && !arr.some(s => s.type === "start")) out.push(["warn", `${vname}: no start step`]);
+  }
+  return out;
+}
+function renderChecksPane(pane) {
+  const v = validate();
+  pane.append(el("h3", { text: "Checks" }));
+  if (!v.length) { pane.append(el("p", { class: "check-ok", text: "✓ No problems found." })); return; }
+  const ul = el("ul", { class: "plain" }); v.forEach(([lvl, msg]) => ul.append(el("li", { class: lvl === "err" ? "check-err" : "check-warn", text: msg }))); pane.append(ul);
+}
+function renderChangesPane(pane) {
+  pane.append(el("h3", { text: "Reviewer" }));
+  const who = el("input", { type: "text", placeholder: "Your name or role", value: review.reviewer, onchange: e => { review.reviewer = e.target.value; saveDraft(); } });
+  pane.append(field("Reviewed by", who));
+  const gc = el("textarea", { onchange: e => { review.general_comments = e.target.value; saveDraft(); } }); gc.value = review.general_comments;
+  pane.append(field("General comments for the AI consultant", gc, "comment"));
+  pane.append(el("h3", { text: `Edits (${review.changelog.length})` }));
+  if (!review.changelog.length) pane.append(el("p", { class: "hint", text: "No edits yet." }));
+  for (const c of review.changelog.slice().reverse()) {
+    const f = v => v === null || v === undefined ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v);
+    pane.append(el("div", { class: "log" }, el("strong", { text: `${c.step} · ${c.field}` }), ` (${c.view}) `, el("br"), el("code", { text: `${f(c.from)} → ${f(c.to)}` })));
+  }
+}
+
+function renderPane() {
+  const pane = document.getElementById("pane"); pane.replaceChildren();
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  ({ step: renderStepPane, process: renderProcessPane, assumptions: renderAssumptionsPane, checks: renderChecksPane, changes: renderChangesPane })[tab](pane);
+}
+
+// ------------------------------------------------------------------ actions
+function refresh(full) { renderMetrics(); renderDiagram(); renderTable(); if (full !== false || tab !== "step") renderPane(); else { const keep = document.activeElement; renderPane(); } }
+function select(id) { selected = id; tab = "step"; refresh(); }
+function setView(v) { view = v; selected = null; document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); refresh(); }
+function nextId() {
+  const prefix = view === "current" ? "S" : "F"; let n = 1; const ids = new Set(steps().map(s => s.id));
+  while (ids.has(prefix + n)) n++; return prefix + n;
+}
+function insertAfter() {
+  if (!model) return;
+  const arr = view === "current" ? model.steps : (model.future_steps = model.future_steps || []);
+  const cur = selected && byId(selected);
+  const s = { id: nextId(), name: "New step", type: "task", lane: cur ? cur.lane : (lanes()[0] || allLanes()[0] || "Unassigned"), assumed: true };
+  if (cur && cur.type !== "end") { s.next = clone(cur.next || []); cur.next = [s.id]; }
+  arr.splice(cur ? arr.indexOf(cur) + 1 : arr.length, 0, s);
+  log(s.id, "(added step)", null, cur ? `after ${cur.id}` : "unconnected");
+  select(s.id);
+}
+function deleteStep(id) {
+  const arr = steps(), s = byId(id); if (!s) return;
+  const succ = edgesOf(s).map(e => e.to);
+  for (const o of arr) {
+    const es = edgesOf(o); if (!es.some(e => e.to === id)) continue;
+    const rest = es.filter(e => e.to !== id), lbl = es.find(e => e.to === id).label;
+    for (const t of succ) if (t !== o.id && !rest.some(e => e.to === t)) rest.push({ to: t, label: lbl });  // reconnect around the deleted step
+    setEdges(o, rest);
+  }
+  arr.splice(arr.indexOf(s), 1);
+  log(id, "(deleted step)", s.name, null);
+  selected = null; refresh();
+}
+function output() {
+  const m = clone(model);
+  m.review = { reviewed_at: new Date().toISOString(), reviewer: review.reviewer, general_comments: review.general_comments, changelog: review.changelog,
+               source_file: loadedFrom, checks: validate().map(([l, msg]) => `${l === "err" ? "ERROR" : "WARNING"}: ${msg}`) };
+  return m;
+}
+function save() {
+  const blob = new Blob([JSON.stringify(output(), null, 2)], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `${slug(model.process.name)}_model_reviewed.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  clearDraft(); savedCount = review.changelog.length; renderMetrics();
+  document.getElementById("subtitle").textContent = "Saved. Upload the downloaded *_model_reviewed.json file to ChatGPT and ask the consultant to apply your review.";
+}
+async function copyJson() {
+  try { await navigator.clipboard.writeText(JSON.stringify(output(), null, 2)); document.getElementById("subtitle").textContent = "Copied - paste it into ChatGPT."; }
+  catch (e) { document.getElementById("subtitle").textContent = "Copy isn't allowed here - use 'Save reviewed file' instead."; }
+}
+
+// ------------------------------------------------------------------ drafts (per-browser convenience only)
+function draftKey() { return "wf-draft-" + slug(model && model.process.name); }
+function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify({ model, review, at: Date.now() })); } catch (e) { /* storage unavailable - fine */ } }
+function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) { /* ignore */ } }
+function checkDraft() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(draftKey()) || "null"); } catch (e) { d = null; }
+  if (!d || !d.review || !d.review.changelog || !d.review.changelog.length) return;
+  const b = document.getElementById("draftBanner"); b.classList.add("show");
+  document.getElementById("btnRestore").onclick = () => { model = normalise(d.model); review = d.review; b.classList.remove("show"); refresh(); };
+  document.getElementById("btnDiscard").onclick = () => { clearDraft(); b.classList.remove("show"); };
+}
+
+// ------------------------------------------------------------------ boot
+function load(m, source) {
+  model = normalise(m); loadedFrom = source || null;
+  const prev = m.review || {};
+  review = { reviewer: prev.reviewer || "", general_comments: prev.general_comments || "", changelog: [] };
+  savedCount = 0; zoom = 1;
+  document.title = (model.process.name || "Workflow") + " - review";
+  document.getElementById("title").textContent = model.process.name || "Workflow review";
+  document.querySelector('#viewSeg [data-view="future"]').disabled = !(model.future_steps || []).length;
+  view = "current"; selected = null; tab = "step";
+  document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === "current"));
+  refresh(); checkDraft();
+}
+document.querySelectorAll("#viewSeg button").forEach(b => b.addEventListener("click", () => !b.disabled && setView(b.dataset.view)));
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; renderPane(); }));
+document.getElementById("btnInsert").onclick = insertAfter;
+document.querySelectorAll("#zoomSeg button").forEach(b => b.addEventListener("click", () => {
+  const z = b.dataset.zoom, avail = document.getElementById("canvasWrap").clientWidth - 24;
+  zoom = z === "in" ? Math.min(2, zoom * 1.25) : z === "out" ? Math.max(0.3, zoom / 1.25) : Math.max(0.3, Math.min(1, avail / lastLayoutW));
+  renderDiagram();
+}));
+document.getElementById("btnSave").onclick = () => model && save();
+document.getElementById("btnCopy").onclick = () => model && copyJson();
+document.getElementById("btnOpen").onclick = () => document.getElementById("fileInput").click();
+document.getElementById("fileInput").onchange = e => {
+  const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => { try { load(JSON.parse(r.result), f.name); } catch (err) { document.getElementById("subtitle").textContent = "That file isn't a valid process model JSON."; } };
+  r.readAsText(f);
+};
+document.getElementById("canvasWrap").addEventListener("click", () => { if (selected) { selected = null; refresh(); } });
+
+(function boot() {
+  const raw = document.getElementById("model-data").textContent.trim();
+  let m = null; try { if (raw && raw !== "__MODEL" + "_JSON__") m = JSON.parse(raw); } catch (e) { m = null; }
+  if (m) load(m, "embedded");
+  else {
+    document.getElementById("canvasWrap").replaceChildren(el("div", { class: "empty" }, "No workflow loaded. Use ", el("strong", { text: "Open…" }), " to load a process model JSON."));
+    document.getElementById("pane").replaceChildren(el("p", { class: "hint", text: "Open a *_model.json file produced by the Process Consultant skill." }));
+  }
+})();
+</script>
+</body>
+</html>
