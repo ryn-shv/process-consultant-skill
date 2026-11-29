@@ -79,3 +79,7 @@ Re-zip after edits: `cd "FP Transformation" && zip -r dist/process-consultant.zi
 - Connectors fetch data on request and are admin-gated.
 - Tools and file generation may not work inside live voice mode. Users interview in voice and build in text.
 - Time savings are estimates. The runbook asks users to log actual time for 2 cycles to verify them.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
